@@ -47,9 +47,19 @@ input,textarea,select{font:inherit;color:var(--text)}
   display:grid;place-items:center;font-size:16px}
 
 /* 본문 */
-.wrap{display:grid;grid-template-columns:1fr 340px;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+.dash{display:flex;flex-direction:column;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+.toprow{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.botrow{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start}
+.widget{min-height:132px;padding:18px 22px}
+.clock{display:flex;flex-direction:column;justify-content:center}
+.clock-label{font-size:12px;color:var(--sub);font-weight:600;margin-bottom:4px}
+.clock-time{font-size:46px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.clock-time small{font-size:22px;color:var(--sub);font-weight:600;margin-left:4px}
+.clock-date{color:var(--sub);margin-top:6px;font-size:14px}
+.slot{border:2px dashed var(--line);background:transparent;box-shadow:none;display:grid;place-items:center;
+  color:var(--faint);font-size:13px;text-align:center}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
-.cal{display:flex;flex-direction:column;min-height:calc(100vh - 100px)}
+.cal{display:flex;flex-direction:column;min-height:calc(100vh - 248px)}
 .cal-head{display:flex;align-items:center;gap:8px;padding:14px 16px}
 .cal-title{font-size:20px;font-weight:700;margin-right:auto}
 .nav{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px}
@@ -80,7 +90,9 @@ input,textarea,select{font:inherit;color:var(--text)}
 .dots i{width:6px;height:6px;border-radius:50%;display:block}
 
 /* 사이드 */
-.side{display:flex;flex-direction:column;gap:16px}
+.todo-card{position:sticky;top:70px}
+.subhead{font-size:12px;color:var(--sub);font-weight:700;margin:14px 0 4px;letter-spacing:.02em}
+.divider{height:1px;background:var(--line);margin:12px 0 4px}
 .sec{padding:16px}
 .sec h3{margin:0 0 4px;font-size:15px}
 .sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
@@ -142,8 +154,13 @@ input,textarea,select{font:inherit;color:var(--text)}
 
 /* 태블릿 */
 @media (max-width: 960px){
-  .wrap{grid-template-columns:1fr;padding:10px;gap:10px}
+  .dash{padding:10px;gap:10px}
+  .toprow{gap:10px}
+  .botrow{grid-template-columns:1fr;gap:10px}
+  .todo-card{position:static}
   .cal{min-height:auto}
+  .widget{min-height:110px;padding:14px 16px}
+  .clock-time{font-size:36px}
   .cell{min-height:78px}
 }
 /* 폰 */
@@ -151,6 +168,12 @@ input,textarea,select{font:inherit;color:var(--text)}
   .top{gap:8px;padding:8px 10px}
   .brand{display:none}
   .status .label{display:none}
+  .toprow{grid-template-columns:1fr}
+  .slot{display:none}
+  .widget{min-height:auto}
+  .clock{flex-direction:row;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+  .clock-label{display:none}
+  .clock-time{font-size:32px}
   .cal-head{padding:10px 12px}
   .cal-title{font-size:17px}
   .cell{min-height:58px;padding:3px}
@@ -175,32 +198,43 @@ input,textarea,select{font:inherit;color:var(--text)}
   <button class="icon-btn" id="settingsBtn" title="설정">⚙️</button>
 </header>
 
-<main id="personal" class="wrap">
-  <section class="card cal">
-    <div class="cal-head">
-      <div class="cal-title" id="calTitle"></div>
-      <button class="nav" id="prevBtn" aria-label="이전 달">‹</button>
-      <button class="nav" id="todayBtn">오늘</button>
-      <button class="nav" id="nextBtn" aria-label="다음 달">›</button>
-    </div>
-    <div class="week"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
-    <div class="grid" id="grid"></div>
-  </section>
+<main id="personal" class="dash">
+  <div class="toprow">
+    <section class="card widget clock">
+      <div class="clock-label">현재 시간</div>
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-date" id="clockDate"></div>
+    </section>
+    <section class="card widget slot" data-slot="2">빈 칸<br>나중에 위젯 추가</section>
+    <section class="card widget slot" data-slot="3">빈 칸<br>나중에 위젯 추가</section>
+  </div>
 
-  <aside class="side">
-    <section class="card sec">
-      <div class="sec-head">
+  <div class="botrow">
+    <section class="card cal">
+      <div class="cal-head">
+        <div class="cal-title" id="calTitle"></div>
+        <button class="nav" id="prevBtn" aria-label="이전 달">‹</button>
+        <button class="nav" id="todayBtn">오늘</button>
+        <button class="nav" id="nextBtn" aria-label="다음 달">›</button>
+      </div>
+      <div class="week"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="card sec todo-card">
+      <div class="sec-head" style="margin-bottom:0">
         <div>
           <div class="date-big" id="selTitle"></div>
           <div class="date-sub" id="selSub"></div>
         </div>
         <button class="add-btn" id="addEventBtn">+ 일정</button>
       </div>
-      <div id="eventList"></div>
-    </section>
 
-    <section class="card sec">
-      <div class="sec-head" style="margin-bottom:0">
+      <div class="subhead">일정</div>
+      <div id="eventList"></div>
+
+      <div class="divider"></div>
+      <div class="sec-head" style="margin:10px 0 0">
         <h3 id="todoTitle">할 일</h3>
         <span class="date-sub" id="todoCount"></span>
       </div>
@@ -212,7 +246,7 @@ input,textarea,select{font:inherit;color:var(--text)}
       <div id="todoList"></div>
       <div id="carryBox"></div>
     </section>
-  </aside>
+  </div>
 </main>
 
 <main id="shared" style="display:none">
@@ -433,7 +467,7 @@ function renderSide() {
       <span class="ev-time">${time}</span>
       <div style="min-width:0"><div class="ev-title">${esc(e.title)}${e.dirty ? ' <span title="동기화 대기" style="color:var(--faint);font-weight:400">·</span>' : ''}</div>
       ${e.memo ? `<div class="ev-memo">${esc(e.memo)}</div>` : ''}</div></div>`;
-  }).join('') : '<div class="empty">일정이 없어요. "+ 일정"으로 추가하세요.</div>';
+  }).join('') : '<div class="empty">일정이 없어요.</div>';
 
   $('#todoTitle').textContent = isToday ? '오늘 할 일' : '할 일';
   const tds = todosOn(selDate).sort((a, b) => (a.done - b.done) || a.updated - b.updated);
@@ -461,7 +495,7 @@ $('#grid').addEventListener('click', (ev) => {
   const d = parseYmd(ds);
   if (d.getMonth() !== viewM) { viewY = d.getFullYear(); viewM = d.getMonth(); }
   render();
-  if (window.innerWidth <= 960) document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (window.innerWidth <= 960) document.querySelector('.todo-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 $('#grid').addEventListener('dblclick', (ev) => {
   const cell = ev.target.closest('.cell');
@@ -961,6 +995,16 @@ setInterval(() => sync(false), 5 * 60 * 1000);
 // 날짜가 바뀌면 '오늘' 표시 갱신
 let lastDay = todayStr();
 setInterval(() => { if (todayStr() !== lastDay) { lastDay = todayStr(); render(); } }, 60 * 1000);
+
+/* ================= 현재 시간 ================= */
+function tickClock() {
+  const d = new Date();
+  $('#clockTime').innerHTML = `${pad(d.getHours())}:${pad(d.getMinutes())}<small>${pad(d.getSeconds())}</small>`;
+  $('#clockDate').textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일`
+    + (db.holidays[ymd(d)] ? ` · ${db.holidays[ymd(d)]}` : '');
+}
+tickClock();
+setInterval(tickClock, 1000);
 
 /* ================= 시작 ================= */
 render();

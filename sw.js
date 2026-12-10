@@ -1,5 +1,5 @@
 // 오프라인 실행용 서비스 워커: 앱 파일만 캐시하고, 구글 API 요청은 건드리지 않습니다.
-const CACHE = 'pd-v1';
+const CACHE = 'pd-v2';
 const ASSETS = [
   './',
   './index.html',
