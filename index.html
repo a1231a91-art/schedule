@@ -211,6 +211,32 @@ input,textarea,select{font:inherit;color:var(--text)}
 .xi-amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .xi .x{border:0;background:transparent;color:var(--faint);font-size:16px;padding:0 4px;opacity:.6}
 .xi .x:hover{opacity:1;color:var(--danger)}
+/* 공유 */
+.gpills{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+.gpill{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px}
+.gpill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.gpill.add{border-style:dashed;color:var(--sub);font-weight:600}
+.ginfo{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.ginfo-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--sub);flex-wrap:wrap}
+.ginfo-row b{color:var(--text)}
+.mem{display:inline-flex;align-items:center;gap:4px}
+.mem i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.chip.faded{opacity:.45}
+.chip.timed.faded{opacity:.5}
+.ev.faded{opacity:.6}
+.ev-who{font-size:calc(11.5px*var(--ts));color:var(--sub);margin-top:1px}
+.gempty{padding:20px 8px;text-align:center;color:var(--sub);line-height:1.7}
+.gempty .btn{margin:4px}
+.code-box{display:flex;gap:6px;margin-top:4px}
+.code-box input{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.mtabs{display:flex;gap:4px;background:var(--bg);padding:3px;border-radius:10px;margin-bottom:14px}
+.mtabs button{flex:1;border:0;background:transparent;border-radius:8px;padding:7px;font-weight:700;color:var(--sub)}
+.mtabs button.on{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+.mlist{max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 10px;margin-top:4px}
+.mlist div{padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.mlist div:last-child{border-bottom:0}
+.field select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px}
+.ro-note{font-size:12px;color:var(--sub);background:var(--bg);border-radius:8px;padding:8px 10px;margin-bottom:12px}
 .link-btn{border:0;background:transparent;color:var(--accent);padding:0;font-size:12.5px}
 
 /* 공유 탭 */
@@ -441,12 +467,33 @@ input,textarea,select{font:inherit;color:var(--text)}
   </div>
 </main>
 
-<main id="shared" style="display:none">
-  <div class="card shared">
-    <div style="font-size:40px">🤝</div>
-    <h2>공유 대시보드</h2>
-    <p>업무용·친구용처럼 그룹별로 일정을 함께 보는 공간입니다.<br>
-       개인용 기능을 다듬은 뒤 이 페이지를 만들 예정이에요.</p>
+<main id="shared" class="dash" style="display:none">
+  <div class="toprow">
+    <section class="card widget clock js-clock">
+      <div class="clock-left">
+        <div class="clock-label">현재 시간<span class="dn-text js-dn-text"></span></div>
+        <div class="clock-time js-clock-time">--:--</div>
+        <div class="clock-date js-clock-date"></div>
+        <div class="zones js-zones"></div>
+      </div>
+      <div class="clock-wx js-weather"></div>
+    </section>
+    <section class="card widget ginfo" id="gInfo"></section>
+    <section class="card widget slot" data-slot="g3">빈 칸<br>나중에 위젯 추가</section>
+  </div>
+
+  <div class="botrow">
+    <section class="card cal">
+      <div class="cal-head">
+        <div class="cal-title" id="gCalTitle"></div>
+        <button class="nav" id="gPrev" aria-label="이전 달">‹</button>
+        <button class="nav" id="gToday">오늘</button>
+        <button class="nav" id="gNext" aria-label="다음 달">›</button>
+      </div>
+      <div class="week"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+      <div class="grid" id="gGrid"></div>
+    </section>
+    <section class="card sec todo-card" id="gSide"></section>
   </div>
 </main>
 
@@ -454,9 +501,11 @@ input,textarea,select{font:inherit;color:var(--text)}
 <div class="mask" id="eventMask">
   <form class="modal" id="eventForm">
     <h3 id="eventModalTitle">새 일정</h3>
+    <div class="ro-note" id="fRoNote" style="display:none"></div>
+    <div class="field" id="fShareRow"><label>공유</label><select id="fShare"></select></div>
     <div class="field"><label>제목</label><input type="text" id="fTitle" required maxlength="200" placeholder="일정 제목"></div>
     <label class="check"><input type="checkbox" id="fAllDay"> 하루 종일</label>
-    <label class="check"><input type="checkbox" id="fDday"> 🎯 D-day로 표시 <span style="color:var(--sub);font-size:12px">(완료할 때까지 매일 할 일 아래에 표시)</span></label>
+    <label class="check" id="fDdayRow"><input type="checkbox" id="fDday"> 🎯 D-day로 표시 <span style="color:var(--sub);font-size:12px">(완료할 때까지 매일 할 일 아래에 표시)</span></label>
     <label class="check" id="fDdayDoneRow"><input type="checkbox" id="fDdayDone"> D-day 완료</label>
     <div class="row">
       <div class="field"><label>시작일</label><input type="date" id="fDate" required></div>
@@ -472,9 +521,48 @@ input,textarea,select{font:inherit;color:var(--text)}
       <button type="button" class="btn danger" id="fDelete">삭제</button>
       <span class="spacer"></span>
       <button type="button" class="btn" id="fCancel">취소</button>
-      <button type="submit" class="btn primary">저장</button>
+      <button type="submit" class="btn primary" id="fSave">저장</button>
     </div>
   </form>
+</div>
+
+<!-- 공유 그룹 만들기 / 참가 -->
+<div class="mask" id="gMask">
+  <div class="modal">
+    <div class="mtabs"><button data-m="create" class="on">새 그룹 만들기</button><button data-m="join">코드로 참가</button></div>
+    <form id="gCreateForm" autocomplete="off">
+      <div class="field"><label>그룹 이름</label><input type="text" id="gcName" maxlength="20" placeholder="예: 업무용, 친구용" required></div>
+      <div class="field"><label>그룹 암호 (참가할 때 필요, 6자 이상)</label><input type="password" id="gcPw" minlength="6" required autocomplete="new-password"></div>
+      <div class="field"><label>암호 확인</label><input type="password" id="gcPw2" minlength="6" required autocomplete="new-password"></div>
+      <p class="help">일정 내용은 이 암호로 암호화되어 내 구글 드라이브의 그룹 전용 시트에만 저장돼요. 누구의 구글 캘린더에도 들어가지 않아요. 암호를 잊으면 복구할 수 없어요.</p>
+      <div class="actions"><span class="spacer"></span><button type="button" class="btn js-gclose">취소</button><button type="submit" class="btn primary" id="gcBtn">만들기</button></div>
+    </form>
+    <form id="gJoinForm" autocomplete="off" style="display:none">
+      <div class="field"><label>참가 코드 또는 초대 링크</label><input type="text" id="gjCode" required placeholder="그룹을 만든 사람에게 받은 코드"></div>
+      <div class="field"><label>그룹 암호</label><input type="password" id="gjPw" required autocomplete="off"></div>
+      <div class="actions"><span class="spacer"></span><button type="button" class="btn js-gclose">취소</button><button type="submit" class="btn primary" id="gjBtn">참가</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- 공유 그룹 관리 -->
+<div class="mask" id="gmMask">
+  <div class="modal">
+    <h3 id="gmTitle">그룹 관리</h3>
+    <div class="field"><label>참가 코드</label>
+      <div class="code-box"><input type="text" id="gmCode" readonly class="xin" style="margin:0"><button class="btn" id="gmCopyCode">복사</button></div>
+    </div>
+    <div class="field"><label>초대 링크 (열면 참가 화면에 코드가 자동 입력돼요)</label>
+      <div class="code-box"><input type="text" id="gmLink" readonly class="xin" style="margin:0"><button class="btn" id="gmCopyLink">복사</button></div>
+    </div>
+    <p class="help">코드와 암호를 함께 알려주면 참가할 수 있어요. 암호는 따로(말이나 다른 메신저로) 전달하는 게 안전해요.</p>
+    <div class="field"><label id="gmMemTitle">구성원</label><div class="mlist" id="gmMembers"></div></div>
+    <div class="actions">
+      <button class="btn danger" id="gmLeave">그룹 나가기</button>
+      <span class="spacer"></span>
+      <button class="btn" id="gmClose">닫기</button>
+    </div>
+  </div>
 </div>
 
 <!-- 설정 -->
@@ -539,7 +627,7 @@ const todayStr = () => ymd(new Date());
 const CAL_NAME = '개인 대시보드';
 const TASKLIST_NAME = '개인 대시보드 할 일';
 const HOLIDAY_CAL = 'ko.south_korea#holiday@group.v.calendar.google.com';
-const SCOPES = 'https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/drive.file';
+const SCOPES = 'https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets';
 const SHEETS_API = 'https://sheets.googleapis.com/v4/spreadsheets';
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const SHEET_NAME = '개인 대시보드 지출';
@@ -560,6 +648,7 @@ const defaultCats = () => ({
 const defaults = () => ({
   events: [], todos: [], holidays: {},
   expenses: [], expCats: defaultCats(), catsDirty: true,
+  groups: [], gevents: {}, gmembers: {},
   settings: { clientId: '', calendarId: '', tasklistId: '', sheetId: '', syncToken: '', taskSync: '', holidaySync: '', connected: false, lastSync: '' }
 });
 function load() {
@@ -629,7 +718,7 @@ function deleteTodo(id) {
 function changed() { save(); render(); scheduleSync(); }
 
 /* ================= 렌더링 ================= */
-function render() { renderMonth(); renderSide(); renderExp(); renderStatus(); }
+function render() { renderMonth(); renderSide(); renderExp(); renderShared(); renderStatus(); }
 
 function renderMonth() {
   $('#calTitle').textContent = `${viewY}년 ${viewM + 1}월`;
@@ -908,6 +997,269 @@ $('#expPrev').onclick = () => $('#prevBtn').click();
 $('#expNext').onclick = () => $('#nextBtn').click();
 $('#expToday').onclick = () => $('#todayBtn').click();
 
+/* ================= 공유 그룹 ================= */
+const MAX_GROUPS = 3;
+const AUTHOR_COLORS = ['#2563eb', '#db2777', '#16a34a', '#ea580c', '#7c3aed', '#0891b2', '#ca8a04', '#dc2626', '#4f46e5', '#059669'];
+function authorColor(email) {
+  let h = 0; for (const c of String(email || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return AUTHOR_COLORS[h % AUTHOR_COLORS.length];
+}
+const meEmail = () => (db.settings.me && db.settings.me.email) || '';
+const curGroup = () => db.groups.find((g) => g.id === ui.group) || db.groups[0] || null;
+const liveG = (gid) => (db.gevents[gid] || []).filter((e) => !e.deleted);
+const canEditG = (g, e) => !!g && (g.owner || !e.authorEmail || e.authorEmail === meEmail());
+function gEventsOn(gid, ds) {
+  return liveG(gid).filter((e) => e.date <= ds && (e.endDate || e.date) >= ds)
+    .sort((a, b) => (b.allDay - a.allDay) || (a.start || '').localeCompare(b.start || ''));
+}
+function upsertGroupEvent(gid, data) {
+  const list = db.gevents[gid] = db.gevents[gid] || [];
+  if (data.id) {
+    const e = list.find((x) => x.id === data.id);
+    if (!e) return;
+    Object.assign(e, data, { dirty: true, updated: Date.now() });
+  } else {
+    const me = db.settings.me || {};
+    list.push({ ...data, id: uid(), authorEmail: me.email || '', authorName: me.name || '', updated: Date.now(), dirty: true, deleted: false, synced: false });
+  }
+  if (!meEmail()) toast('구글에 연결하면 그룹에 올라가요');
+  changed();
+}
+function deleteGroupEvent(gid, id) {
+  const list = db.gevents[gid] || [];
+  const e = list.find((x) => x.id === id);
+  if (!e) return;
+  if (e.synced) Object.assign(e, { deleted: true, dirty: true, updated: Date.now() });
+  else db.gevents[gid] = list.filter((x) => x !== e);
+  changed();
+}
+
+function renderShared() {
+  const g = curGroup();
+  // 그룹 정보 칸
+  const pills = db.groups.map((x) => `<button class="gpill ${g && x.id === g.id ? 'on' : ''}" data-g="${x.id}">${esc(x.name)}</button>`).join('')
+    + (db.groups.length < MAX_GROUPS ? '<button class="gpill add" data-gadd="1">+ 그룹</button>' : '');
+  let info = `<div class="clock-label">공유 그룹 <span style="font-weight:400">(${db.groups.length}/${MAX_GROUPS})</span></div><div class="gpills">${pills}</div>`;
+  if (g) {
+    const mem = db.gmembers[g.id] || [];
+    info += `<div class="ginfo-row">${g.gone ? '<b style="color:var(--danger)">그룹을 찾을 수 없어요 (삭제됨?)</b>' : `<span>구성원 <b>${mem.length || 1}</b>명</span>
+      ${mem.slice(0, 4).map((m) => `<span class="mem"><i style="background:${authorColor(m.email)}"></i>${esc(m.name || m.email.split('@')[0])}</span>`).join('')}`}
+      <button class="link-btn" id="gManageBtn" style="margin-left:auto">관리·초대</button></div>`;
+  } else info += '<div class="ginfo-row">그룹을 만들거나 코드로 참가하세요.</div>';
+  $('#gInfo').innerHTML = info;
+
+  // 달력
+  $('#gCalTitle').textContent = `${viewY}년 ${viewM + 1}월` + (g ? ` · ${g.name}` : '');
+  const first = new Date(viewY, viewM, 1);
+  const days = new Date(viewY, viewM + 1, 0).getDate();
+  const rows = Math.ceil((first.getDay() + days) / 7);
+  const start = new Date(viewY, viewM, 1 - first.getDay());
+  const today = todayStr();
+  let html = '';
+  for (let i = 0; i < rows * 7; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const ds = ymd(d);
+    const hol = db.holidays[ds];
+    const cls = ['cell'];
+    if (d.getMonth() !== viewM) cls.push('out');
+    if (d.getDay() === 0) cls.push('sun');
+    if (d.getDay() === 6) cls.push('sat');
+    if (hol) cls.push('hol');
+    if (ds === today) cls.push('today');
+    if (ds === selDate) cls.push('sel');
+    const ge = g ? gEventsOn(g.id, ds).map((e) => ({ e, c: authorColor(e.authorEmail), f: '' })) : [];
+    const pe = eventsOn(ds).map((e) => ({ e, c: colorOf(e.colorId), f: ' faded' }));
+    const all = [...ge, ...pe];
+    const max = 3;
+    const chips = all.slice(0, max).map(({ e, c, f }) => e.allDay
+      ? `<span class="chip${f}" style="background:${c}">${esc(e.title)}</span>`
+      : `<span class="chip timed${f}" style="--c:${c}">${esc(e.start)} ${esc(e.title)}</span>`).join('');
+    const more = all.length > max ? `<div class="more">+${all.length - max}개 더</div>` : '';
+    const dots = all.slice(0, 4).map(({ c, f }) => `<i style="background:${c}${f ? ';opacity:.45' : ''}"></i>`).join('');
+    html += `<div class="${cls.join(' ')}" data-date="${ds}">
+      <div class="cell-top"><span class="num">${d.getDate()}</span>${hol ? `<span class="hname">${esc(hol)}</span>` : ''}</div>
+      ${chips}${more}<div class="dots">${dots}</div></div>`;
+  }
+  $('#gGrid').innerHTML = html;
+
+  // 오른쪽 칸
+  const sd = parseYmd(selDate);
+  let side = `<div class="sec-head" style="margin-bottom:0"><div><div class="date-big">${sd.getMonth() + 1}월 ${sd.getDate()}일 (${DOW[sd.getDay()]})</div>
+    <div class="date-sub">${selDate === today ? '오늘' : ''}${db.holidays[selDate] ? ' ' + esc(db.holidays[selDate]) : ''}</div></div>
+    <button class="add-btn" id="gAddBtn">+ 일정</button></div>`;
+  if (!g) {
+    side += `<div class="gempty">아직 공유 그룹이 없어요.<br>
+      <button class="btn primary" data-gopen="create">새 그룹 만들기</button><button class="btn" data-gopen="join">코드로 참가</button></div>`;
+  } else {
+    const ge = gEventsOn(g.id, selDate);
+    side += `<div class="subhead">👥 ${esc(g.name)} 일정</div>` + (ge.length ? ge.map((e) => evRow(e, authorColor(e.authorEmail), `${esc(e.authorName || (e.authorEmail || '').split('@')[0] || '')}${e.authorEmail === meEmail() ? ' (나)' : ''}`, '', 'g')).join('')
+      : '<div class="empty">공유된 일정이 없어요.</div>');
+  }
+  const pe = eventsOn(selDate);
+  side += `<div class="divider"></div><div class="subhead">🔒 내 일정 (나만 보여요)</div>` + (pe.length ? pe.map((e) => evRow(e, colorOf(e.colorId), '', ' faded', 'p')).join('') : '<div class="empty">없음</div>');
+  $('#gSide').innerHTML = side;
+}
+function evRow(e, color, who, extra, kind) {
+  let time = e.allDay ? '하루 종일' : `${e.start}–${e.end}`;
+  if (e.endDate && e.endDate !== e.date) {
+    const a = parseYmd(e.date), b = parseYmd(e.endDate);
+    time = `${a.getMonth() + 1}/${a.getDate()}–${b.getMonth() + 1}/${b.getDate()}`;
+  }
+  return `<div class="ev${extra}" data-id="${e.id}" data-kind="${kind}">
+    <span class="ev-bar" style="background:${color}"></span><span class="ev-time">${time}</span>
+    <div style="min-width:0"><div class="ev-title">${esc(e.title)}${e.dirty ? ' <span style="color:var(--faint);font-weight:400">·</span>' : ''}</div>
+    ${who ? `<div class="ev-who">${who}</div>` : ''}${e.memo ? `<div class="ev-memo">${esc(e.memo)}</div>` : ''}</div></div>`;
+}
+
+// 공유 화면 클릭 처리
+$('#gInfo').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.g) { ui.group = b.dataset.g; localStorage.setItem(UI_KEY, JSON.stringify(ui)); renderShared(); }
+  else if (b.dataset.gadd) openGroupModal('create');
+  else if (b.id === 'gManageBtn') openManage();
+});
+$('#gSide').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (b && b.id === 'gAddBtn') { const g = curGroup(); openEvent(null, selDate, { share: g ? g.id : '' }); return; }
+  if (b && b.dataset.gopen) { openGroupModal(b.dataset.gopen); return; }
+  const row = ev.target.closest('.ev');
+  if (!row) return;
+  if (row.dataset.kind === 'g') openEvent(row.dataset.id, null, { group: curGroup().id });
+  else openEvent(row.dataset.id);
+});
+$('#gGrid').addEventListener('click', (ev) => {
+  const cell = ev.target.closest('.cell');
+  if (!cell) return;
+  selDate = cell.dataset.date;
+  const d = parseYmd(selDate);
+  if (d.getMonth() !== viewM) { viewY = d.getFullYear(); viewM = d.getMonth(); }
+  render();
+  if (window.innerWidth <= 760) $('#gSide').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('#gGrid').addEventListener('dblclick', (ev) => {
+  const cell = ev.target.closest('.cell');
+  const g = curGroup();
+  if (cell) openEvent(null, cell.dataset.date, { share: g ? g.id : '' });
+});
+$('#gPrev').onclick = () => $('#prevBtn').click();
+$('#gNext').onclick = () => $('#nextBtn').click();
+$('#gToday').onclick = () => $('#todayBtn').click();
+
+// 만들기/참가 모달
+function openGroupModal(mode, code) {
+  if (db.groups.length >= MAX_GROUPS) { toast(`공유 그룹은 최대 ${MAX_GROUPS}개까지예요`); return; }
+  document.querySelectorAll('#gMask .mtabs button').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
+  $('#gCreateForm').style.display = mode === 'create' ? '' : 'none';
+  $('#gJoinForm').style.display = mode === 'join' ? '' : 'none';
+  ['#gcName', '#gcPw', '#gcPw2', '#gjPw'].forEach((id) => { $(id).value = ''; });
+  $('#gjCode').value = code || '';
+  $('#gMask').classList.add('on');
+  setTimeout(() => (mode === 'create' ? $('#gcName') : code ? $('#gjPw') : $('#gjCode')).focus(), 50);
+}
+$('#gMask .mtabs').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) openGroupModal(b.dataset.m); });
+document.querySelectorAll('.js-gclose').forEach((b) => { b.onclick = () => $('#gMask').classList.remove('on'); });
+$('#gMask').addEventListener('mousedown', (ev) => { if (ev.target.id === 'gMask') $('#gMask').classList.remove('on'); });
+
+async function needOnline() {
+  if (!db.settings.clientId) { toast('먼저 ⚙️ 설정에서 구글을 연결해 주세요'); throw new Error('noclient'); }
+  if (!navigator.onLine) { toast('그룹 만들기·참가는 인터넷 연결이 필요해요'); throw new Error('offline'); }
+  await getToken(true);
+  await ensureMe();
+}
+$('#gCreateForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const name = $('#gcName').value.trim(), pw = $('#gcPw').value;
+  if (pw !== $('#gcPw2').value) { toast('암호가 서로 달라요'); return; }
+  if (db.groups.some((g) => g.name === name)) { toast('같은 이름의 그룹이 있어요'); return; }
+  $('#gcBtn').disabled = true;
+  try {
+    await needOnline();
+    const g = await createGroup(name, pw);
+    $('#gMask').classList.remove('on');
+    ui.group = g.id; localStorage.setItem(UI_KEY, JSON.stringify(ui));
+    render();
+    openManage();
+    toast(`"${name}" 그룹을 만들었어요. 코드와 암호를 알려주세요`);
+  } catch (e) {
+    if (!['noclient', 'offline'].includes(e.message)) toast('그룹을 만들지 못했어요: ' + (e.message || e));
+  } finally { $('#gcBtn').disabled = false; }
+});
+$('#gJoinForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const id = parseCode($('#gjCode').value);
+  if (!id) { toast('참가 코드를 확인해 주세요'); return; }
+  if (db.groups.some((g) => g.id === id)) { toast('이미 참가한 그룹이에요'); return; }
+  $('#gjBtn').disabled = true;
+  try {
+    await needOnline();
+    const g = await joinGroup(id, $('#gjPw').value);
+    $('#gMask').classList.remove('on');
+    ui.group = g.id; localStorage.setItem(UI_KEY, JSON.stringify(ui));
+    render();
+    toast(`"${g.name}" 그룹에 참가했어요`);
+  } catch (e) {
+    if (!['noclient', 'offline'].includes(e.message)) toast(e.userMsg || ('참가하지 못했어요: ' + (e.message || e)));
+  } finally { $('#gjBtn').disabled = false; }
+});
+function parseCode(v) {
+  v = String(v || '').trim();
+  let m = v.match(/[#&?]join=([A-Za-z0-9_-]{20,})/) || v.match(/\/d\/([A-Za-z0-9_-]{20,})/);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{20,}$/.test(v) ? v : '';
+}
+const inviteLink = (id) => `${location.origin}${location.pathname}#join=${id}`;
+
+// 관리 모달
+function openManage() {
+  const g = curGroup();
+  if (!g) return;
+  $('#gmTitle').textContent = `👥 ${g.name}` + (g.owner ? ' (내가 만든 그룹)' : '');
+  $('#gmCode').value = g.id;
+  $('#gmLink').value = inviteLink(g.id);
+  const mem = db.gmembers[g.id] || [];
+  $('#gmMemTitle').textContent = `구성원 ${mem.length}명`;
+  $('#gmMembers').innerHTML = mem.length ? mem.map((m) => `<div><span class="mem"><i style="background:${authorColor(m.email)}"></i><b>${esc(m.name || '')}</b></span> ${esc(m.email)}${m.email === g.ownerEmail ? ' · 만든 사람' : ''}</div>`).join('') : '<div>동기화 후 표시돼요</div>';
+  $('#gmLeave').textContent = g.owner ? '그룹 삭제' : '그룹 나가기';
+  $('#gmMask').classList.add('on');
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('복사했어요'); }
+  catch (e) { toast('복사하지 못했어요. 직접 선택해서 복사해 주세요'); }
+}
+$('#gmCopyCode').onclick = () => copyText($('#gmCode').value);
+$('#gmCopyLink').onclick = () => copyText($('#gmLink').value);
+$('#gmClose').onclick = () => $('#gmMask').classList.remove('on');
+$('#gmMask').addEventListener('mousedown', (ev) => { if (ev.target.id === 'gmMask') $('#gmMask').classList.remove('on'); });
+$('#gmLeave').onclick = async () => {
+  const g = curGroup();
+  if (!g) return;
+  if (g.owner) {
+    if (!confirm(`"${g.name}" 그룹을 삭제할까요?\n모든 구성원의 공유 일정이 사라지고 되돌릴 수 없어요.`)) return;
+    try {
+      await needOnline();
+      await api('PATCH', `${DRIVE_API}/files/${enc(g.id)}`, { trashed: true });
+    } catch (e) { if (!['noclient', 'offline'].includes(e.message)) toast('삭제하지 못했어요: ' + e.message); return; }
+  } else if (!confirm(`"${g.name}" 그룹에서 나갈까요?\n다시 참가하려면 코드와 암호가 필요해요.`)) return;
+  db.groups = db.groups.filter((x) => x !== g);
+  delete db.gevents[g.id]; delete db.gmembers[g.id];
+  ui.group = db.groups[0] ? db.groups[0].id : '';
+  localStorage.setItem(UI_KEY, JSON.stringify(ui));
+  save(); render();
+  $('#gmMask').classList.remove('on');
+  toast(g.owner ? '그룹을 삭제했어요' : '그룹에서 나왔어요');
+};
+// 초대 링크로 열었을 때
+function checkJoinHash() {
+  const id = parseCode(location.hash);
+  if (!id) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  document.querySelector('.tab[data-tab="shared"]').click();
+  if (db.groups.some((g) => g.id === id)) { ui.group = id; renderShared(); return; }
+  openGroupModal('join', id);
+}
+window.addEventListener('hashchange', checkJoinHash);
+
 /* ================= 이벤트 처리 ================= */
 $('#grid').addEventListener('click', (ev) => {
   const cell = ev.target.closest('.cell');
@@ -978,10 +1330,26 @@ $('#fColors').addEventListener('click', (ev) => {
   const b = ev.target.closest('.sw');
   if (b) { pickedColor = b.dataset.c; drawSwatches(); }
 });
-function openEvent(id, date) {
+let editGroup = null, editRO = false;
+function openEvent(id, date, opts = {}) {
   editingId = id;
-  const e = id ? db.events.find((x) => x.id === id) : null;
-  $('#eventModalTitle').textContent = e ? '일정 수정' : '새 일정';
+  editGroup = opts.group || null;
+  const e = id ? (editGroup ? (db.gevents[editGroup] || []).find((x) => x.id === id) : db.events.find((x) => x.id === id)) : null;
+  const g = editGroup ? db.groups.find((x) => x.id === editGroup) : null;
+  editRO = !!(e && g && !canEditG(g, e));
+  // 공유 대상 선택
+  $('#fShare').innerHTML = '<option value="">🔒 나만 보기 (내 구글 캘린더)</option>'
+    + db.groups.map((x) => `<option value="${x.id}">👥 ${esc(x.name)} 그룹에 공유 (대시보드에서만)</option>`).join('');
+  $('#fShare').value = e ? (editGroup || '') : (opts.share || '');
+  $('#fShare').disabled = !!e;
+  $('#fShareRow').style.display = db.groups.length ? '' : 'none';
+  $('#fRoNote').style.display = editRO ? '' : 'none';
+  if (editRO) $('#fRoNote').textContent = `${e.authorName || e.authorEmail} 님이 올린 일정이에요. 올린 사람만 수정할 수 있어요.`;
+  else if (e && editGroup) { $('#fRoNote').style.display = ''; $('#fRoNote').textContent = `👥 ${g.name} 그룹 일정 · 작성 ${e.authorName || e.authorEmail || ''}`; }
+  $('#eventForm').querySelectorAll('input,textarea').forEach((el) => { el.disabled = editRO; });
+  $('#fSave').style.display = editRO ? 'none' : '';
+  $('#fCancel').textContent = editRO ? '닫기' : '취소';
+  $('#eventModalTitle').textContent = editRO ? '일정 보기' : e ? '일정 수정' : '새 일정';
   $('#fTitle').value = e ? e.title : '';
   $('#fAllDay').checked = e ? e.allDay : false;
   $('#fDate').value = e ? e.date : date;
@@ -994,12 +1362,19 @@ function openEvent(id, date) {
   $('#fDdayDoneRow').style.display = e && e.dday ? '' : 'none';
   pickedColor = e ? (e.colorId || '') : '';
   drawSwatches();
-  $('#fDelete').style.visibility = e ? 'visible' : 'hidden';
-  toggleTime();
+  $('#fDelete').style.visibility = e && !editRO ? 'visible' : 'hidden';
+  $('#fColors').style.pointerEvents = editRO ? 'none' : '';
+  toggleTime(); toggleShareOpts();
   $('#eventMask').classList.add('on');
   setTimeout(() => $('#fTitle').focus(), 50);
 }
-function closeEvent() { $('#eventMask').classList.remove('on'); editingId = null; }
+function closeEvent() { $('#eventMask').classList.remove('on'); editingId = null; editGroup = null; editRO = false; }
+function toggleShareOpts() {
+  const shared = !!$('#fShare').value;
+  $('#fDdayRow').style.display = shared ? 'none' : '';
+  if (shared) $('#fDdayDoneRow').style.display = 'none';
+}
+$('#fShare').onchange = toggleShareOpts;
 function toggleTime() { $('#timeRow').style.display = $('#fAllDay').checked ? 'none' : ''; }
 $('#fAllDay').onchange = toggleTime;
 $('#fDday').onchange = () => { $('#fDdayDoneRow').style.display = editingId && $('#fDday').checked ? '' : 'none'; };
@@ -1007,7 +1382,9 @@ $('#fDate').onchange = () => { if ($('#fEndDate').value < $('#fDate').value) $('
 $('#fCancel').onclick = closeEvent;
 $('#eventMask').addEventListener('mousedown', (ev) => { if (ev.target.id === 'eventMask') closeEvent(); });
 $('#fDelete').onclick = () => {
-  if (editingId && confirm('이 일정을 삭제할까요?')) { deleteEvent(editingId); closeEvent(); }
+  if (!editingId || editRO || !confirm('이 일정을 삭제할까요?')) return;
+  if (editGroup) deleteGroupEvent(editGroup, editingId); else deleteEvent(editingId);
+  closeEvent();
 };
 $('#eventForm').addEventListener('submit', (ev) => {
   ev.preventDefault();
@@ -1020,19 +1397,24 @@ $('#eventForm').addEventListener('submit', (ev) => {
     const [h, m] = start.split(':').map(Number);
     end = h >= 23 ? '23:59' : `${pad(h + 1)}:${pad(m)}`;
   }
-  upsertEvent({
-    ...(editingId ? { id: editingId } : {}),
+  if (editRO) return closeEvent();
+  const base = {
     title: $('#fTitle').value.trim() || '(제목 없음)',
     allDay, date, endDate,
     start: allDay ? '' : start, end: allDay ? '' : end,
-    colorId: pickedColor, memo: $('#fMemo').value,
+    colorId: pickedColor, memo: $('#fMemo').value
+  };
+  const target = editingId ? editGroup : ($('#fShare').value || null);
+  if (target) upsertGroupEvent(target, { ...(editingId ? { id: editingId } : {}), ...base });
+  else upsertEvent({
+    ...(editingId ? { id: editingId } : {}), ...base,
     dday: $('#fDday').checked, ddayDone: $('#fDday').checked && $('#fDdayDone').checked
   });
   selDate = date;
   closeEvent();
 });
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape') { closeEvent(); $('#setMask').classList.remove('on'); }
+  if (ev.key === 'Escape') { closeEvent(); ['#setMask', '#gMask', '#gmMask'].forEach((m) => $(m).classList.remove('on')); }
 });
 
 /* ----- 설정 ----- */
@@ -1098,7 +1480,8 @@ function toast(msg) {
 let syncState = '', syncMsg = '';
 function pendingCount() {
   return db.events.filter((e) => e.dirty).length + db.todos.filter((t) => t.dirty).length
-    + db.expenses.filter((x) => x.dirty).length + (db.catsDirty && db.settings.connected ? 1 : 0);
+    + db.expenses.filter((x) => x.dirty).length + (db.catsDirty && db.settings.connected ? 1 : 0)
+    + Object.values(db.gevents || {}).reduce((n, l) => n + l.filter((e) => e.dirty).length, 0);
 }
 function renderStatus() {
   const n = pendingCount();
@@ -1491,6 +1874,152 @@ async function syncCats() {
   save();
 }
 
+/* ================= 공유 그룹: 암호화 ================= */
+const b64 = (buf) => { const a = new Uint8Array(buf); let s2 = ''; for (let i = 0; i < a.length; i++) s2 += String.fromCharCode(a[i]); return btoa(s2); };
+const unb64 = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
+async function deriveKeyRaw(pw, saltB64) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: unb64(saltB64), iterations: 200000, hash: 'SHA-256' }, base, 256));
+}
+const aesCache = new Map();
+async function aesKey(raw) {
+  if (!aesCache.has(raw)) aesCache.set(raw, await crypto.subtle.importKey('raw', unb64(raw), 'AES-GCM', false, ['encrypt', 'decrypt']));
+  return aesCache.get(raw);
+}
+async function encJson(raw, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(raw), new TextEncoder().encode(JSON.stringify(obj)));
+  return b64(iv) + '.' + b64(ct);
+}
+async function decJson(raw, str) {
+  try {
+    const [iv, ct] = String(str).split('.');
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, await aesKey(raw), unb64(ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch (e) { return null; }
+}
+
+/* ================= 공유 그룹: 구글 시트 ================= */
+// 그룹마다 시트 1개(만든 사람 드라이브). 일정 내용은 그룹 암호로 암호화해서 저장.
+const R = (r) => encodeURIComponent(r);
+async function ensureMe() {
+  if (db.settings.me && db.settings.me.email) return;
+  const r = await api('GET', `${DRIVE_API}/about?fields=user(displayName,emailAddress)`);
+  db.settings.me = { email: r.user.emailAddress, name: r.user.displayName || r.user.emailAddress.split('@')[0] };
+  save();
+}
+async function createGroup(name, pw) {
+  const me = db.settings.me;
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const key = await deriveKeyRaw(pw, salt);
+  const check = await encJson(key, 'pd-ok');
+  const c = await api('POST', SHEETS_API, {
+    properties: { title: `개인 대시보드 공유 - ${name}`, locale: 'ko_KR', timeZone: TZ },
+    sheets: ['정보', '일정', '구성원'].map((t) => ({ properties: { title: t, gridProperties: { frozenRowCount: 1 } } }))
+  });
+  const id = c.spreadsheetId;
+  await api('POST', `${SHEETS_API}/${enc(id)}/values:batchUpdate`, {
+    valueInputOption: 'RAW',
+    data: [
+      { range: "'정보'!A1:B6", values: [['항목', '값'], ['그룹명', name], ['salt', salt], ['check', check], ['만든사람', me.email], ['버전', '1']] },
+      { range: "'일정'!A1:E1", values: [['id', '작성자', '수정시각', '삭제', '데이터(암호화)']] },
+      { range: "'구성원'!A1:C2", values: [['이메일', '이름', '참가시각'], [me.email, me.name, new Date().toISOString()]] }
+    ]
+  });
+  // 코드를 아는 사람만 열 수 있도록 '링크가 있는 사용자' 편집 권한 (내용은 암호화되어 있음)
+  await api('POST', `${DRIVE_API}/files/${enc(id)}/permissions`, { type: 'anyone', role: 'writer', allowFileDiscovery: false });
+  const g = { id, name, owner: true, ownerEmail: me.email, key, joinedAt: Date.now() };
+  db.groups.push(g); db.gevents[id] = []; db.gmembers[id] = [{ email: me.email, name: me.name }];
+  save();
+  return g;
+}
+async function readGroupInfo(id) {
+  const r = await api('GET', `${SHEETS_API}/${enc(id)}/values/${R("'정보'!A1:B20")}`);
+  const info = {};
+  (r.values || []).forEach((row) => { if (row[0]) info[row[0]] = row[1] || ''; });
+  return info;
+}
+async function joinGroup(id, pw) {
+  if (db.groups.length >= MAX_GROUPS) throw Object.assign(new Error('max'), { userMsg: `공유 그룹은 최대 ${MAX_GROUPS}개까지예요` });
+  let info;
+  try { info = await readGroupInfo(id); }
+  catch (e) {
+    if (e.status === 404 || e.status === 403 || e.status === 400) throw Object.assign(e, { userMsg: '그룹을 찾을 수 없어요. 코드를 확인해 주세요' });
+    throw e;
+  }
+  if (!info.salt || !info.check) throw Object.assign(new Error('bad'), { userMsg: '대시보드 공유 그룹 코드가 아니에요' });
+  const key = await deriveKeyRaw(pw, info.salt);
+  if ((await decJson(key, info.check)) !== 'pd-ok') throw Object.assign(new Error('pw'), { userMsg: '암호가 맞지 않아요' });
+  const me = db.settings.me;
+  const g = { id, name: info['그룹명'] || '공유 그룹', owner: info['만든사람'] === me.email, ownerEmail: info['만든사람'] || '', key, joinedAt: Date.now() };
+  db.groups.push(g); db.gevents[id] = []; db.gmembers[id] = [];
+  save();
+  await syncGroup(g);
+  return g;
+}
+async function syncGroup(g) {
+  const id = enc(g.id);
+  let r;
+  try { r = await api('GET', `${SHEETS_API}/${id}/values/${R("'일정'!A2:E")}`); }
+  catch (e) { if (e.status === 404 || e.status === 403) { g.gone = true; save(); return; } throw e; }
+  g.gone = false;
+  const list = db.gevents[g.id] = db.gevents[g.id] || [];
+  const rows = r.values || [];
+  const remote = new Map();
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row[0]) continue;
+    remote.set(row[0], { rowNo: i + 2, authorEmail: row[1] || '', updated: Number(row[2]) || 0, deleted: row[3] === 'Y', cipher: row[4] || '' });
+  }
+  // 1) 시트 → 기기
+  for (const [rid, rx] of remote) {
+    const l = list.find((x) => x.id === rid);
+    if (l && (l.dirty && l.updated >= rx.updated)) continue;
+    if (l && !l.dirty && l.updated === rx.updated && !rx.deleted) continue;
+    if (rx.deleted) { if (l) db.gevents[g.id] = db.gevents[g.id].filter((x) => x !== l); continue; }
+    const data = await decJson(g.key, rx.cipher);
+    if (!data) continue;
+    const ev = { ...data, id: rid, authorEmail: rx.authorEmail, updated: rx.updated, dirty: false, deleted: false, synced: true };
+    if (l) Object.assign(l, ev); else db.gevents[g.id].push(ev);
+  }
+  // 시트에서 행이 사라진 기존 일정 정리
+  db.gevents[g.id] = db.gevents[g.id].filter((x) => remote.has(x.id) || !x.synced || x.dirty);
+  // 2) 기기 → 시트 (내 일정만, 새 건 추가 / 바뀐 건 그 행만 수정)
+  const updates = [], appends = [];
+  for (const l of db.gevents[g.id].filter((x) => x.dirty)) {
+    if (!canEditG(g, l)) { l.dirty = false; continue; }
+    const { dirty, synced, deleted, authorEmail, updated, ...data } = l;
+    const row = [l.id, l.authorEmail || meEmail(), String(l.updated), l.deleted ? 'Y' : '', await encJson(g.key, data)];
+    const rx = remote.get(l.id);
+    if (rx) updates.push({ range: `'일정'!A${rx.rowNo}:E${rx.rowNo}`, values: [row] });
+    else if (!l.deleted) appends.push(row);
+  }
+  if (updates.length) await api('POST', `${SHEETS_API}/${id}/values:batchUpdate`, { valueInputOption: 'RAW', data: updates });
+  if (appends.length) await api('POST', `${SHEETS_API}/${id}/values/${R("'일정'!A:E")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { values: appends });
+  db.gevents[g.id] = db.gevents[g.id].filter((x) => !x.deleted);
+  db.gevents[g.id].forEach((x) => { x.dirty = false; x.synced = true; });
+  // 3) 구성원 목록 (처음 접속하면 나를 추가)
+  const m = await api('GET', `${SHEETS_API}/${id}/values/${R("'구성원'!A2:C")}`);
+  const mem = (m.values || []).filter((row) => row[0]).map((row) => ({ email: row[0], name: row[1] || '' }));
+  const me = db.settings.me;
+  if (me && !mem.some((x) => x.email === me.email)) {
+    await api('POST', `${SHEETS_API}/${id}/values/${R("'구성원'!A:C")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { values: [[me.email, me.name, new Date().toISOString()]] });
+    mem.push({ email: me.email, name: me.name });
+  }
+  db.gmembers[g.id] = mem;
+  // 작성자 이름 채우기
+  db.gevents[g.id].forEach((x) => { const mm = mem.find((y) => y.email === x.authorEmail); if (mm) x.authorName = mm.name; });
+  save();
+}
+async function syncGroups() {
+  const errs = [];
+  for (const g of db.groups) {
+    try { await syncGroup(g); }
+    catch (e) { if (e instanceof AuthNeeded) throw e; console.error(e); errs.push(`${g.name}: ${e.message}`); }
+  }
+  return errs.join(', ');
+}
+
 /* ================= 동기화 실행 ================= */
 let syncing = false, syncTimer = null;
 function scheduleSync() {
@@ -1519,10 +2048,14 @@ async function sync(interactive) {
       console.error(e);
       expErr = e.status === 403 ? 'Google Sheets/Drive API 사용 설정과 권한을 확인해 주세요' : e.message;
     }
+    let gErr = '';
+    try { await ensureMe(); gErr = await syncGroups(); }
+    catch (e) { if (e instanceof AuthNeeded) throw e; gErr = e.message; }
     db.settings.connected = true;
     db.settings.lastSync = new Date().toISOString();
     save();
     if (expErr) { setStatus('error', '지출 시트: ' + expErr); if (interactive) toast('지출 동기화 오류: ' + expErr); }
+    else if (gErr) { setStatus('error', '공유: ' + gErr); if (interactive) toast('공유 동기화 오류: ' + gErr); }
     else setStatus('ok');
   } catch (e) {
     if (e instanceof AuthNeeded) {
@@ -1549,7 +2082,7 @@ setInterval(() => { if (todayStr() !== lastDay) { lastDay = todayStr(); render()
 
 /* ================= 글자 크기 (기기별) ================= */
 const UI_KEY = 'pd.ui';
-let ui = { cal: 100, todo: 100, theme: 'auto', zones: ['', ''] };
+let ui = { cal: 100, todo: 100, theme: 'auto', zones: ['', ''], group: '' };
 try { ui = { ...ui, ...JSON.parse(localStorage.getItem(UI_KEY) || '{}') }; } catch (e) {}
 function applyScale() {
   document.documentElement.style.setProperty('--cs', ui.cal / 100);
@@ -1734,6 +2267,7 @@ window.addEventListener('online', () => updateWeather(false));
 /* ================= 시작 ================= */
 render();
 try { const lt = localStorage.getItem('pd.tab'); if (lt) document.querySelector(`.tab[data-tab="${lt}"]`)?.click(); } catch (e) {}
+checkJoinHash();
 if (db.settings.clientId && navigator.onLine) loadGis().then(initTokenClient).catch(() => {});
 if (db.settings.connected) sync(false);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
