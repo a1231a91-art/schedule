@@ -237,6 +237,24 @@ input,textarea,select{font:inherit;color:var(--text)}
 .mlist div:last-child{border-bottom:0}
 .field select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px}
 .ro-note{font-size:12px;color:var(--sub);background:var(--bg);border-radius:8px;padding:8px 10px;margin-bottom:12px}
+.mine-toggle{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--sub);margin-right:6px;cursor:pointer;white-space:nowrap}
+.mine-toggle input{accent-color:var(--accent)}
+.memchk{display:inline-flex;align-items:center;gap:4px;cursor:pointer;padding:2px 7px 2px 4px;border-radius:999px;border:1px solid var(--line)}
+.memchk input{margin:0;accent-color:var(--c)}
+.memchk i{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--c)}
+.memchk.off{opacity:.45}
+.mems{display:flex;flex-wrap:wrap;gap:5px;max-height:52px;overflow:auto}
+.ev-both{font-size:calc(11px*var(--ts));color:var(--accent);margin-left:4px;font-weight:600}
+.ctx{position:fixed;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);
+  padding:5px;min-width:210px;display:none}
+.ctx.on{display:block}
+.ctx-title{font-size:12px;color:var(--sub);padding:6px 10px 4px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctx button{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:7px;padding:8px 10px;font-size:13.5px}
+.ctx button:hover:not(:disabled){background:var(--sel)}
+.ctx button:disabled{color:var(--faint);cursor:default}
+.ctx button.danger{color:var(--danger)}
+.ctx hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+[data-pid],[data-gev]{-webkit-touch-callout:none}
 .link-btn{border:0;background:transparent;color:var(--accent);padding:0;font-size:12.5px}
 
 /* 공유 탭 */
@@ -486,6 +504,7 @@ input,textarea,select{font:inherit;color:var(--text)}
     <section class="card cal">
       <div class="cal-head">
         <div class="cal-title" id="gCalTitle"></div>
+        <label class="mine-toggle" title="공유 달력에 내 개인 일정도 함께 표시"><input type="checkbox" id="gShowMine"> 🔒 내 일정 표시</label>
         <button class="nav" id="gPrev" aria-label="이전 달">‹</button>
         <button class="nav" id="gToday">오늘</button>
         <button class="nav" id="gNext" aria-label="다음 달">›</button>
@@ -606,6 +625,7 @@ input,textarea,select{font:inherit;color:var(--text)}
   </div>
 </div>
 
+<div class="ctx" id="ctxMenu"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -747,8 +767,8 @@ function renderMonth() {
       const c = colorOf(e.colorId);
       const t = (e.dday && !e.ddayDone ? '🎯 ' : '') + e.title;
       return e.allDay
-        ? `<span class="chip" style="background:${c}">${esc(t)}</span>`
-        : `<span class="chip timed" style="--c:${c}">${esc(e.start)} ${esc(t)}</span>`;
+        ? `<span class="chip" data-pid="${e.id}" style="background:${c}">${esc(t)}</span>`
+        : `<span class="chip timed" data-pid="${e.id}" style="--c:${c}">${esc(e.start)} ${esc(t)}</span>`;
     }).join('');
     const more = evs.length > max ? `<div class="more">+${evs.length - max}개 더</div>` : '';
     const dots = evs.slice(0, 4).map((e) => `<i style="background:${colorOf(e.colorId)}"></i>`).join('')
@@ -775,7 +795,7 @@ function renderSide() {
       const s = parseYmd(e.date), en = parseYmd(e.endDate);
       time = `${s.getMonth() + 1}/${s.getDate()}–${en.getMonth() + 1}/${en.getDate()}` + (e.allDay ? '' : `<br>${e.start}–${e.end}`);
     }
-    return `<div class="ev" data-id="${e.id}">
+    return `<div class="ev" data-id="${e.id}" data-pid="${e.id}">
       <span class="ev-bar" style="background:${colorOf(e.colorId)}"></span>
       <span class="ev-time">${time}</span>
       <div style="min-width:0"><div class="ev-title">${e.dday && !e.ddayDone ? '🎯 ' : ''}${esc(e.title)}${e.dirty ? ' <span title="동기화 대기" style="color:var(--faint);font-weight:400">·</span>' : ''}</div>
@@ -1034,6 +1054,11 @@ function deleteGroupEvent(gid, id) {
   changed();
 }
 
+const evKey = (e) => [e.title.trim(), e.date, e.endDate || e.date, e.allDay ? 1 : 0, e.allDay ? '' : e.start, e.allDay ? '' : e.end].join('|');
+const hiddenOf = (gid) => ((ui.hiddenMembers || {})[gid] || []);
+const visibleGOn = (gid, ds) => { const h = hiddenOf(gid); return gEventsOn(gid, ds).filter((e) => !h.includes(e.authorEmail)); };
+function saveUi() { localStorage.setItem(UI_KEY, JSON.stringify(ui)); }
+
 function renderShared() {
   const g = curGroup();
   // 그룹 정보 칸
@@ -1042,9 +1067,12 @@ function renderShared() {
   let info = `<div class="clock-label">공유 그룹 <span style="font-weight:400">(${db.groups.length}/${MAX_GROUPS})</span></div><div class="gpills">${pills}</div>`;
   if (g) {
     const mem = db.gmembers[g.id] || [];
-    info += `<div class="ginfo-row">${g.gone ? '<b style="color:var(--danger)">그룹을 찾을 수 없어요 (삭제됨?)</b>' : `<span>구성원 <b>${mem.length || 1}</b>명</span>
-      ${mem.slice(0, 4).map((m) => `<span class="mem"><i style="background:${authorColor(m.email)}"></i>${esc(m.name || m.email.split('@')[0])}</span>`).join('')}`}
-      <button class="link-btn" id="gManageBtn" style="margin-left:auto">관리·초대</button></div>`;
+    const hid = hiddenOf(g.id);
+    info += `<div class="ginfo-row" style="margin-bottom:5px"><span>구성원 <b>${mem.length || 1}</b>명 · 체크한 사람의 일정만 보여요</span>
+      <button class="link-btn" id="gManageBtn" style="margin-left:auto">관리·초대</button></div>`
+      + (g.gone ? '<b style="color:var(--danger);font-size:12.5px">그룹을 찾을 수 없어요 (삭제됨?)</b>'
+        : `<div class="mems">${mem.map((m) => `<label class="memchk ${hid.includes(m.email) ? 'off' : ''}" style="--c:${authorColor(m.email)}" title="${esc(m.email)}">
+          <input type="checkbox" data-mem="${esc(m.email)}" ${hid.includes(m.email) ? '' : 'checked'}><i></i>${esc(m.name || m.email.split('@')[0])}${m.email === meEmail() ? '(나)' : ''}</label>`).join('')}</div>`);
   } else info += '<div class="ginfo-row">그룹을 만들거나 코드로 참가하세요.</div>';
   $('#gInfo').innerHTML = info;
 
@@ -1067,13 +1095,15 @@ function renderShared() {
     if (hol) cls.push('hol');
     if (ds === today) cls.push('today');
     if (ds === selDate) cls.push('sel');
-    const ge = g ? gEventsOn(g.id, ds).map((e) => ({ e, c: authorColor(e.authorEmail), f: '' })) : [];
-    const pe = eventsOn(ds).map((e) => ({ e, c: colorOf(e.colorId), f: ' faded' }));
+    const gl = g ? visibleGOn(g.id, ds) : [];
+    const keys = new Set(gl.map(evKey));
+    const ge = gl.map((e) => ({ e, c: authorColor(e.authorEmail), f: '', k: 'gev' }));
+    const pe = ui.showMine !== false ? eventsOn(ds).filter((e) => !keys.has(evKey(e))).map((e) => ({ e, c: colorOf(e.colorId), f: ' faded', k: 'pid' })) : [];
     const all = [...ge, ...pe];
     const max = 3;
-    const chips = all.slice(0, max).map(({ e, c, f }) => e.allDay
-      ? `<span class="chip${f}" style="background:${c}">${esc(e.title)}</span>`
-      : `<span class="chip timed${f}" style="--c:${c}">${esc(e.start)} ${esc(e.title)}</span>`).join('');
+    const chips = all.slice(0, max).map(({ e, c, f, k }) => e.allDay
+      ? `<span class="chip${f}" data-${k}="${e.id}" style="background:${c}">${esc(e.title)}</span>`
+      : `<span class="chip timed${f}" data-${k}="${e.id}" style="--c:${c}">${esc(e.start)} ${esc(e.title)}</span>`).join('');
     const more = all.length > max ? `<div class="more">+${all.length - max}개 더</div>` : '';
     const dots = all.slice(0, 4).map(({ c, f }) => `<i style="background:${c}${f ? ';opacity:.45' : ''}"></i>`).join('');
     html += `<div class="${cls.join(' ')}" data-date="${ds}">
@@ -1091,12 +1121,18 @@ function renderShared() {
     side += `<div class="gempty">아직 공유 그룹이 없어요.<br>
       <button class="btn primary" data-gopen="create">새 그룹 만들기</button><button class="btn" data-gopen="join">코드로 참가</button></div>`;
   } else {
-    const ge = gEventsOn(g.id, selDate);
-    side += `<div class="subhead">👥 ${esc(g.name)} 일정</div>` + (ge.length ? ge.map((e) => evRow(e, authorColor(e.authorEmail), `${esc(e.authorName || (e.authorEmail || '').split('@')[0] || '')}${e.authorEmail === meEmail() ? ' (나)' : ''}`, '', 'g')).join('')
+    const ge = visibleGOn(g.id, selDate);
+    const myKeys = new Set(eventsOn(selDate).map(evKey));
+    side += `<div class="subhead">👥 ${esc(g.name)} 일정</div>` + (ge.length ? ge.map((e) => evRow(e, authorColor(e.authorEmail),
+      `${esc(e.authorName || (e.authorEmail || '').split('@')[0] || '')}${e.authorEmail === meEmail() ? ' (나)' : ''}${myKeys.has(evKey(e)) ? '<span class="ev-both">🔒 내 일정에도 있음</span>' : ''}`, '', 'g')).join('')
       : '<div class="empty">공유된 일정이 없어요.</div>');
   }
-  const pe = eventsOn(selDate);
-  side += `<div class="divider"></div><div class="subhead">🔒 내 일정 (나만 보여요)</div>` + (pe.length ? pe.map((e) => evRow(e, colorOf(e.colorId), '', ' faded', 'p')).join('') : '<div class="empty">없음</div>');
+  if (ui.showMine !== false) {
+    const keys = new Set((g ? visibleGOn(g.id, selDate) : []).map(evKey));
+    const pe = eventsOn(selDate).filter((e) => !keys.has(evKey(e)));
+    side += `<div class="divider"></div><div class="subhead">🔒 내 일정 (나만 보여요 · 오른쪽 클릭으로 공유)</div>` + (pe.length ? pe.map((e) => evRow(e, colorOf(e.colorId), '', ' faded', 'p')).join('') : '<div class="empty">없음</div>');
+  }
+  $('#gShowMine').checked = ui.showMine !== false;
   $('#gSide').innerHTML = side;
 }
 function evRow(e, color, who, extra, kind) {
@@ -1105,7 +1141,7 @@ function evRow(e, color, who, extra, kind) {
     const a = parseYmd(e.date), b = parseYmd(e.endDate);
     time = `${a.getMonth() + 1}/${a.getDate()}–${b.getMonth() + 1}/${b.getDate()}`;
   }
-  return `<div class="ev${extra}" data-id="${e.id}" data-kind="${kind}">
+  return `<div class="ev${extra}" data-id="${e.id}" data-kind="${kind}" data-${kind === 'g' ? 'gev' : 'pid'}="${e.id}">
     <span class="ev-bar" style="background:${color}"></span><span class="ev-time">${time}</span>
     <div style="min-width:0"><div class="ev-title">${esc(e.title)}${e.dirty ? ' <span style="color:var(--faint);font-weight:400">·</span>' : ''}</div>
     ${who ? `<div class="ev-who">${who}</div>` : ''}${e.memo ? `<div class="ev-memo">${esc(e.memo)}</div>` : ''}</div></div>`;
@@ -1119,6 +1155,17 @@ $('#gInfo').addEventListener('click', (ev) => {
   else if (b.dataset.gadd) openGroupModal('create');
   else if (b.id === 'gManageBtn') openManage();
 });
+$('#gInfo').addEventListener('change', (ev) => {
+  const em = ev.target.dataset && ev.target.dataset.mem;
+  const g = curGroup();
+  if (!em || !g) return;
+  ui.hiddenMembers = ui.hiddenMembers || {};
+  const h = new Set(ui.hiddenMembers[g.id] || []);
+  if (ev.target.checked) h.delete(em); else h.add(em);
+  ui.hiddenMembers[g.id] = [...h];
+  saveUi(); renderShared();
+});
+$('#gShowMine').onchange = (ev) => { ui.showMine = ev.target.checked; saveUi(); renderShared(); };
 $('#gSide').addEventListener('click', (ev) => {
   const b = ev.target.closest('button');
   if (b && b.id === 'gAddBtn') { const g = curGroup(); openEvent(null, selDate, { share: g ? g.id : '' }); return; }
@@ -1874,6 +1921,67 @@ async function syncCats() {
   save();
 }
 
+/* ================= 오른쪽 클릭 메뉴 ================= */
+const ctx = $('#ctxMenu');
+let ctxActions = [];
+function closeCtx() { ctx.classList.remove('on'); ctxActions = []; }
+function showCtx(x, y, title, items) {
+  ctxActions = items.map((it) => it.act || null);
+  ctx.innerHTML = `<div class="ctx-title">${esc(title)}</div>` + items.map((it, i) => it.sep ? '<hr>'
+    : `<button data-i="${i}" ${it.act ? '' : 'disabled'} class="${it.danger ? 'danger' : ''}">${it.label}</button>`).join('');
+  ctx.classList.add('on');
+  const r = ctx.getBoundingClientRect();
+  ctx.style.left = Math.max(6, Math.min(x, innerWidth - r.width - 6)) + 'px';
+  ctx.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 6)) + 'px';
+}
+ctx.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-i]');
+  if (!b) return;
+  const fn = ctxActions[+b.dataset.i];
+  closeCtx();
+  if (fn) fn();
+});
+document.addEventListener('mousedown', (ev) => { if (!ev.target.closest('#ctxMenu')) closeCtx(); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeCtx(); });
+window.addEventListener('scroll', closeCtx, true);
+window.addEventListener('resize', closeCtx);
+
+function shareToGroup(e, gid) {
+  const g = db.groups.find((x) => x.id === gid);
+  upsertGroupEvent(gid, { title: e.title, allDay: e.allDay, date: e.date, endDate: e.endDate || e.date, start: e.start, end: e.end, colorId: e.colorId, memo: e.memo || '', srcId: e.id });
+  toast(`"${e.title}"을(를) ${g.name} 그룹에 공유했어요`);
+}
+document.addEventListener('contextmenu', (ev) => {
+  const pel = ev.target.closest('[data-pid]');
+  const gel = ev.target.closest('[data-gev]');
+  if (!pel && !gel) return;
+  ev.preventDefault();
+  if (pel) {
+    const e = db.events.find((x) => x.id === pel.dataset.pid && !x.deleted);
+    if (!e) return;
+    const items = [];
+    if (db.groups.length) {
+      db.groups.forEach((g) => {
+        const done = liveG(g.id).some((x) => evKey(x) === evKey(e));
+        items.push(done ? { label: `✓ ${esc(g.name)} 그룹에 공유됨` } : { label: `👥 ${esc(g.name)} 그룹에 공유`, act: () => shareToGroup(e, g.id) });
+      });
+    } else items.push({ label: '공유할 그룹이 없어요 (공유 탭에서 만들기)' });
+    items.push({ sep: 1 }, { label: '✏️ 수정', act: () => openEvent(e.id) },
+      { label: '🗑 삭제', danger: 1, act: () => { if (confirm(`"${e.title}" 일정을 삭제할까요?`)) { deleteEvent(e.id); toast('삭제했어요'); } } });
+    showCtx(ev.clientX, ev.clientY, `🔒 ${e.title}`, items);
+  } else {
+    const g = curGroup();
+    const e = g && liveG(g.id).find((x) => x.id === gel.dataset.gev);
+    if (!e) return;
+    const can = canEditG(g, e);
+    showCtx(ev.clientX, ev.clientY, `👥 ${e.title} · ${e.authorName || e.authorEmail}`, [
+      { label: can ? '✏️ 수정' : '👁 보기', act: () => openEvent(e.id, null, { group: g.id }) },
+      can ? { label: '🗑 그룹에서 삭제 (공유 취소)', danger: 1, act: () => { if (confirm(`"${e.title}"을(를) ${g.name} 그룹에서 삭제할까요?`)) { deleteGroupEvent(g.id, e.id); toast('그룹에서 삭제했어요'); } } }
+        : { label: '🗑 올린 사람만 삭제할 수 있어요' }
+    ]);
+  }
+});
+
 /* ================= 공유 그룹: 암호화 ================= */
 const b64 = (buf) => { const a = new Uint8Array(buf); let s2 = ''; for (let i = 0; i < a.length; i++) s2 += String.fromCharCode(a[i]); return btoa(s2); };
 const unb64 = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
@@ -2082,7 +2190,7 @@ setInterval(() => { if (todayStr() !== lastDay) { lastDay = todayStr(); render()
 
 /* ================= 글자 크기 (기기별) ================= */
 const UI_KEY = 'pd.ui';
-let ui = { cal: 100, todo: 100, theme: 'auto', zones: ['', ''], group: '' };
+let ui = { cal: 100, todo: 100, theme: 'auto', zones: ['', ''], group: '', showMine: true, hiddenMembers: {} };
 try { ui = { ...ui, ...JSON.parse(localStorage.getItem(UI_KEY) || '{}') }; } catch (e) {}
 function applyScale() {
   document.documentElement.style.setProperty('--cs', ui.cal / 100);
