@@ -297,6 +297,26 @@ input,textarea,select{font:inherit;color:var(--text)}
   .week div{text-align:center;padding:6px 0}
   .cell-top{justify-content:center}
 }
+/* PC·태블릿 가로: 화면 높이에 맞춰 스크롤 없이 한 화면에 (창이 아주 낮으면 그때만 스크롤) */
+@media (min-width: 761px){
+  body{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:640px}
+  .top{flex:none}
+  .dash{flex:1 1 auto;min-height:0;width:100%;box-sizing:border-box}
+  .toprow{flex:none}
+  .widget{min-height:0}
+  .botrow{flex:1 1 auto;min-height:0;align-items:stretch}
+  .cal{min-height:0;height:100%;overflow:hidden}
+  .grid{grid-auto-rows:minmax(0,1fr);min-height:0}
+  .cell{min-height:0}
+  .todo-card{position:static;min-height:0;height:100%;overflow-y:auto}
+}
+/* 화면 절반보다 더 좁은 창: 시계 칸을 넓히고 부가 표시는 줄임 */
+@media (min-width: 761px) and (max-width: 1000px){
+  .toprow{grid-template-columns:2fr 1fr 1fr}
+  .botrow{grid-template-columns:1fr 260px}
+  .zone small{display:none}
+  .xline.t{display:none}
+}
 </style>
 </head>
 <body>
