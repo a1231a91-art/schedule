@@ -52,19 +52,26 @@ input,textarea,select{font:inherit;color:var(--text)}
 
 /* 본문 */
 .dash{display:flex;flex-direction:column;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
-.toprow{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.toprow{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:16px}
 .botrow{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start}
 .widget{min-height:132px;padding:18px 22px}
-.clock{display:flex;flex-direction:column;justify-content:center}
+.clock{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.clock-left{min-width:0}
 .clock-label{font-size:12px;color:var(--sub);font-weight:600;margin-bottom:4px}
-.clock-time{font-size:46px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-1px}
-.clock-time small{font-size:22px;color:var(--sub);font-weight:600;margin-left:4px}
-.clock-date{color:var(--sub);margin-top:6px;font-size:14px}
+.clock-time{font-size:34px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.clock-time small{font-size:16px;color:var(--sub);font-weight:600;margin-left:4px}
+.clock-date{color:var(--sub);margin-top:4px;font-size:13px}
 .clock{position:relative;transition:background .6s,color .6s}
 .clock.day{background:linear-gradient(135deg,#7dd3fc 0%,#bae6fd 55%,#fef3c7 100%);color:#0c4a6e;border-color:transparent}
 .clock.night{background:linear-gradient(135deg,#0b1026 0%,#1e2a5a 70%,#312e81 100%);color:#e0e7ff;border-color:transparent}
 .clock.day .clock-label,.clock.day .clock-date,.clock.day .clock-time small,
 .clock.night .clock-label,.clock.night .clock-date,.clock.night .clock-time small{color:inherit;opacity:.78}
+.clock .wx-head,.clock .wx-head button,.clock .wx-sub,.clock .wx-foot,.clock .wx-msg{color:inherit;opacity:.8}
+.clock-wx{text-align:right;padding-left:16px;border-left:1px solid rgba(127,127,127,.28);min-width:140px;max-width:220px}
+.clock-wx .wx-head{justify-content:flex-end}
+.clock-wx .wx-head button{margin-left:2px}
+.clock-wx .wx-main{justify-content:flex-end;gap:6px}
+.clock-wx .wx-msg{font-size:12px}
 .dn-icon{position:absolute;right:18px;top:14px;font-size:30px;line-height:1}
 .dn-text{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.35);margin-left:6px}
 .clock.night .dn-text{background:rgba(255,255,255,.15)}
@@ -78,11 +85,11 @@ input,textarea,select{font:inherit;color:var(--text)}
 .wx-head span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wx-head button{margin-left:auto;border:0;background:transparent;color:var(--sub);font-size:15px;padding:0 2px}
 .wx-main{display:flex;align-items:center;gap:12px}
-.wx-icon{font-size:40px;line-height:1}
-.wx-temp{font-size:38px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.wx-icon{font-size:30px;line-height:1}
+.wx-temp{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-1px}
 .wx-desc{font-weight:600}
-.wx-sub{font-size:12.5px;color:var(--sub)}
-.wx-foot{font-size:12px;color:var(--sub)}
+.wx-sub{font-size:12px;color:var(--sub)}
+.wx-foot{font-size:11px;color:var(--sub);margin-top:2px}
 .wx-msg{color:var(--sub);font-size:13px;line-height:1.6}
 .seg-set{display:flex;background:var(--bg);padding:3px;border-radius:10px;gap:3px;margin-top:8px}
 .seg-set button{flex:1;border:0;background:transparent;border-radius:8px;padding:7px;font-weight:600;color:var(--sub)}
@@ -191,6 +198,7 @@ input,textarea,select{font:inherit;color:var(--text)}
 .xform-actions{display:flex;gap:6px;justify-content:flex-end}
 .xday{display:flex;gap:12px;font-size:calc(12.5px*var(--ts));color:var(--sub);margin-top:4px}
 .xday b{color:var(--text);font-variant-numeric:tabular-nums}
+.xday{flex-wrap:wrap;row-gap:2px}.xday span{white-space:nowrap}
 .xi{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px dashed var(--line);cursor:pointer}
 .xi:last-child{border-bottom:0}
 .xi:hover{background:var(--sel)}
@@ -238,14 +246,34 @@ input,textarea,select{font:inherit;color:var(--text)}
 .toast.on{opacity:.95}
 
 /* 태블릿 */
-@media (max-width: 960px){
+/* 1920 모니터 절반(약 960px) 같은 좁은 창: 나란히 배치는 유지하고 여백·크기만 줄임 */
+@media (max-width: 1200px){
+  .dash{padding:10px;gap:10px}
+  .toprow,.botrow{gap:10px}
+  .botrow{grid-template-columns:1fr 290px}
+  .widget{min-height:112px;padding:12px 16px}
+  .sec{padding:13px}
+  .cal-head{padding:10px 12px}
+  .cal-title{font-size:calc(17px*var(--cs))}
+  .cal{min-height:calc(100vh - 214px)}
+  .cell{min-height:calc(80px*var(--cs));padding:4px}
+  .week div{padding:6px}
+  .clock{gap:10px}
+  .clock-time{font-size:30px}
+  .clock-wx{padding-left:10px;min-width:120px}
+  .wx-temp{font-size:26px}.wx-icon{font-size:26px}
+  .zones{gap:4px 10px;font-size:12px}.zone b{font-size:15px}
+  .sum-grid b{font-size:15px}
+  .date-big{font-size:calc(19px*var(--ts))}
+  .top{padding:8px 12px}
+}
+@media (max-width: 760px){
   .dash{padding:10px;gap:10px}
   .toprow{gap:10px}
   .botrow{grid-template-columns:1fr;gap:10px}
   .todo-card{position:static}
   .cal{min-height:auto}
   .widget{min-height:110px;padding:14px 16px}
-  .clock-time{font-size:36px}
   .cell{min-height:calc(78px*var(--cs))}
 }
 /* 폰 */
@@ -256,14 +284,8 @@ input,textarea,select{font:inherit;color:var(--text)}
   .toprow{grid-template-columns:1fr}
   .slot{display:none}
   .widget{min-height:auto}
-  .clock{flex-direction:row;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
   .clock .clock-label{display:none}
-  .zones{width:100%;margin-top:6px}
-  .dn-icon{font-size:22px;top:10px;right:12px}
-  .clock{padding-right:46px}
-  .clock-time{padding-right:0}
-  .wx-temp{font-size:30px}.wx-icon{font-size:32px}
-  .clock-time{font-size:32px}
+  .clock-time{font-size:28px}
   .cal-head{padding:10px 12px}
   .cal-title{font-size:calc(17px*var(--cs))}
   .cell{min-height:calc(58px*var(--cs));padding:3px}
@@ -282,8 +304,8 @@ input,textarea,select{font:inherit;color:var(--text)}
 <header class="top">
   <div class="brand">📅 내 일정 대시보드</div>
   <div class="tabs">
-    <button class="tab on" data-tab="personal">개인</button>
     <button class="tab" data-tab="expense">지출</button>
+    <button class="tab on" data-tab="personal">개인</button>
     <button class="tab" data-tab="shared">공유</button>
   </div>
   <div class="spacer"></div>
@@ -295,13 +317,15 @@ input,textarea,select{font:inherit;color:var(--text)}
 <main id="personal" class="dash">
   <div class="toprow">
     <section class="card widget clock js-clock">
-      <span class="dn-icon js-dn-icon"></span>
-      <div class="clock-label">현재 시간<span class="dn-text js-dn-text"></span></div>
-      <div class="clock-time js-clock-time">--:--</div>
-      <div class="clock-date js-clock-date"></div>
-      <div class="zones js-zones"></div>
+      <div class="clock-left">
+        <div class="clock-label">현재 시간<span class="dn-text js-dn-text"></span></div>
+        <div class="clock-time js-clock-time">--:--</div>
+        <div class="clock-date js-clock-date"></div>
+        <div class="zones js-zones"></div>
+      </div>
+      <div class="clock-wx js-weather"></div>
     </section>
-    <section class="card widget weather js-weather"></section>
+    <section class="card widget slot" data-slot="2">빈 칸<br>나중에 위젯 추가</section>
     <section class="card widget slot" data-slot="3">빈 칸<br>나중에 위젯 추가</section>
   </div>
 
@@ -349,14 +373,16 @@ input,textarea,select{font:inherit;color:var(--text)}
 <main id="expense" class="dash" style="display:none">
   <div class="toprow">
     <section class="card widget clock js-clock">
-      <span class="dn-icon js-dn-icon"></span>
-      <div class="clock-label">현재 시간<span class="dn-text js-dn-text"></span></div>
-      <div class="clock-time js-clock-time">--:--</div>
-      <div class="clock-date js-clock-date"></div>
-      <div class="zones js-zones"></div>
+      <div class="clock-left">
+        <div class="clock-label">현재 시간<span class="dn-text js-dn-text"></span></div>
+        <div class="clock-time js-clock-time">--:--</div>
+        <div class="clock-date js-clock-date"></div>
+        <div class="zones js-zones"></div>
+      </div>
+      <div class="clock-wx js-weather"></div>
     </section>
     <section class="card widget sum" id="expSummary"></section>
-    <section class="card widget weather js-weather"></section>
+    <section class="card widget slot" data-slot="x3">빈 칸<br>나중에 위젯 추가</section>
   </div>
 
   <div class="botrow">
@@ -1598,18 +1624,18 @@ function renderWeather() {
     const w = WMO[c.weather_code] || ['날씨', '🌡️'];
     const icon = !c.is_day && w[2] ? w[2] : w[1];
     const at = new Date(wx.at);
+    const tip = `체감 ${Math.round(c.apparent_temperature)}° · 습도 ${c.relative_humidity_2m}% · 바람 ${c.wind_speed_10m.toFixed(1)}m/s · 일출 ${dl.sunrise[0].slice(11, 16)} · 일몰 ${dl.sunset[0].slice(11, 16)}`;
     html = `<div class="wx-head"><span>📍 ${esc(wx.place || '현재 위치')}</span><button class="js-wx-refresh" title="위치·날씨 새로고침">↻</button></div>
-      <div class="wx-main"><span class="wx-icon">${icon}</span><span class="wx-temp">${Math.round(c.temperature_2m)}°</span>
-        <div><div class="wx-desc">${w[0]}</div>
-        <div class="wx-sub">최고 ${Math.round(dl.temperature_2m_max[0])}° / 최저 ${Math.round(dl.temperature_2m_min[0])}°${dl.precipitation_probability_max && dl.precipitation_probability_max[0] != null ? ` · 강수 ${dl.precipitation_probability_max[0]}%` : ''}</div></div></div>
-      <div class="wx-foot">체감 ${Math.round(c.apparent_temperature)}° · 습도 ${c.relative_humidity_2m}% · 바람 ${c.wind_speed_10m.toFixed(1)}m/s · 일출 ${dl.sunrise[0].slice(11, 16)} 일몰 ${dl.sunset[0].slice(11, 16)}
-        <br>${wxState === 'loading' ? '업데이트 중…' : `${at.getMonth() + 1}/${at.getDate()} ${hm(at)} 기준${wxState === 'error' ? ' (최신 정보를 못 받았어요)' : ''}`}</div>`;
+      <div class="wx-main" title="${tip}"><span class="wx-icon">${icon}</span><span class="wx-temp">${Math.round(c.temperature_2m)}°</span></div>
+      <div class="wx-desc">${w[0]}</div>
+      <div class="wx-sub">${Math.round(dl.temperature_2m_max[0])}° / ${Math.round(dl.temperature_2m_min[0])}°${dl.precipitation_probability_max && dl.precipitation_probability_max[0] != null ? ` · 강수 ${dl.precipitation_probability_max[0]}%` : ''}</div>
+      <div class="wx-foot" title="${tip}">습도 ${c.relative_humidity_2m}% · ${wxState === 'loading' ? '업데이트 중…' : `${hm(at)} 기준${wxState === 'error' ? '(이전)' : ''}`}</div>`;
   } else if (wxState === 'denied') {
-    html = `<div class="wx-head"><span>📍 위치·날씨</span></div><div class="wx-msg">위치 권한이 꺼져 있어요.<br>브라우저 주소창의 🔒 → 위치 허용 후 <button class="link-btn js-wx-refresh">다시 시도</button></div>`;
+    html = `<div class="wx-head"><span>📍 날씨</span></div><div class="wx-msg">위치 권한이 꺼져 있어요<br>주소창 🔒 → 위치 허용<br><button class="link-btn js-wx-refresh">다시 시도</button></div>`;
   } else if (wxState === 'error') {
-    html = `<div class="wx-head"><span>📍 위치·날씨</span></div><div class="wx-msg">날씨를 불러오지 못했어요. ${navigator.onLine ? '' : '(오프라인)'}<br><button class="link-btn js-wx-refresh">다시 시도</button></div>`;
+    html = `<div class="wx-head"><span>📍 날씨</span></div><div class="wx-msg">날씨를 못 불러왔어요${navigator.onLine ? '' : '(오프라인)'}<br><button class="link-btn js-wx-refresh">다시 시도</button></div>`;
   } else {
-    html = `<div class="wx-head"><span>📍 위치·날씨</span></div><div class="wx-msg">현재 위치를 확인하는 중…<br>위치 권한을 물어보면 "허용"을 눌러 주세요.</div>`;
+    html = `<div class="wx-head"><span>📍 날씨</span></div><div class="wx-msg">위치 확인 중…<br>권한을 물으면 "허용"</div>`;
   }
   document.querySelectorAll('.js-weather').forEach((el) => { el.innerHTML = html; });
 }
