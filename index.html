@@ -19,10 +19,13 @@
   --sel:#eff6ff; --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04); --danger:#dc2626;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0f1115; --panel:#181b21; --line:#2a2f38; --text:#e5e7eb; --sub:#9ca3af; --faint:#6b7280;
+  :root:not([data-theme=light]){ --bg:#0f1115; --panel:#181b21; --line:#2a2f38; --text:#e5e7eb; --sub:#9ca3af; --faint:#6b7280;
     --accent:#60a5fa; --accent-soft:#1e3a5f; --sun:#f87171; --sat:#60a5fa; --today:#3b82f6; --sel:#1a2333;
     --shadow:none; --danger:#f87171; }
 }
+:root[data-theme=dark]{ --bg:#0f1115; --panel:#181b21; --line:#2a2f38; --text:#e5e7eb; --sub:#9ca3af; --faint:#6b7280;
+    --accent:#60a5fa; --accent-soft:#1e3a5f; --sun:#f87171; --sat:#60a5fa; --today:#3b82f6; --sel:#1a2333;
+    --shadow:none; --danger:#f87171; }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
@@ -57,6 +60,34 @@ input,textarea,select{font:inherit;color:var(--text)}
 .clock-time{font-size:46px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-1px}
 .clock-time small{font-size:22px;color:var(--sub);font-weight:600;margin-left:4px}
 .clock-date{color:var(--sub);margin-top:6px;font-size:14px}
+.clock{position:relative;transition:background .6s,color .6s}
+.clock.day{background:linear-gradient(135deg,#7dd3fc 0%,#bae6fd 55%,#fef3c7 100%);color:#0c4a6e;border-color:transparent}
+.clock.night{background:linear-gradient(135deg,#0b1026 0%,#1e2a5a 70%,#312e81 100%);color:#e0e7ff;border-color:transparent}
+.clock.day .clock-label,.clock.day .clock-date,.clock.day .clock-time small,
+.clock.night .clock-label,.clock.night .clock-date,.clock.night .clock-time small{color:inherit;opacity:.78}
+.dn-icon{position:absolute;right:18px;top:14px;font-size:30px;line-height:1}
+.dn-text{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.35);margin-left:6px}
+.clock.night .dn-text{background:rgba(255,255,255,.15)}
+.zones{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px}
+.zones:empty{display:none}
+.zone{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.zone b{font-size:17px;font-variant-numeric:tabular-nums}
+.zone small{opacity:.7;font-size:11px}
+.weather{display:flex;flex-direction:column;justify-content:center;gap:4px}
+.wx-head{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);font-weight:600;min-width:0}
+.wx-head span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wx-head button{margin-left:auto;border:0;background:transparent;color:var(--sub);font-size:15px;padding:0 2px}
+.wx-main{display:flex;align-items:center;gap:12px}
+.wx-icon{font-size:40px;line-height:1}
+.wx-temp{font-size:38px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.wx-desc{font-weight:600}
+.wx-sub{font-size:12.5px;color:var(--sub)}
+.wx-foot{font-size:12px;color:var(--sub)}
+.wx-msg{color:var(--sub);font-size:13px;line-height:1.6}
+.seg-set{display:flex;background:var(--bg);padding:3px;border-radius:10px;gap:3px;margin-top:8px}
+.seg-set button{flex:1;border:0;background:transparent;border-radius:8px;padding:7px;font-weight:600;color:var(--sub)}
+.seg-set button.on{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+.zsel{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px;margin-top:6px}
 .slot{border:2px dashed var(--line);background:transparent;box-shadow:none;display:grid;place-items:center;
   color:var(--faint);font-size:13px;text-align:center}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
@@ -227,6 +258,11 @@ input,textarea,select{font:inherit;color:var(--text)}
   .widget{min-height:auto}
   .clock{flex-direction:row;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
   .clock .clock-label{display:none}
+  .zones{width:100%;margin-top:6px}
+  .dn-icon{font-size:22px;top:10px;right:12px}
+  .clock{padding-right:46px}
+  .clock-time{padding-right:0}
+  .wx-temp{font-size:30px}.wx-icon{font-size:32px}
   .clock-time{font-size:32px}
   .cal-head{padding:10px 12px}
   .cal-title{font-size:calc(17px*var(--cs))}
@@ -252,17 +288,20 @@ input,textarea,select{font:inherit;color:var(--text)}
   </div>
   <div class="spacer"></div>
   <button class="status" id="statusBtn" title="눌러서 지금 동기화"><span class="dot" id="statusDot"></span><span class="label" id="statusText">로컬 전용</span></button>
+  <button class="icon-btn" id="themeBtn" title="화면 테마 바꾸기">🌓</button>
   <button class="icon-btn" id="settingsBtn" title="설정">⚙️</button>
 </header>
 
 <main id="personal" class="dash">
   <div class="toprow">
-    <section class="card widget clock">
-      <div class="clock-label">현재 시간</div>
+    <section class="card widget clock js-clock">
+      <span class="dn-icon js-dn-icon"></span>
+      <div class="clock-label">현재 시간<span class="dn-text js-dn-text"></span></div>
       <div class="clock-time js-clock-time">--:--</div>
       <div class="clock-date js-clock-date"></div>
+      <div class="zones js-zones"></div>
     </section>
-    <section class="card widget slot" data-slot="2">빈 칸<br>나중에 위젯 추가</section>
+    <section class="card widget weather js-weather"></section>
     <section class="card widget slot" data-slot="3">빈 칸<br>나중에 위젯 추가</section>
   </div>
 
@@ -309,13 +348,15 @@ input,textarea,select{font:inherit;color:var(--text)}
 
 <main id="expense" class="dash" style="display:none">
   <div class="toprow">
-    <section class="card widget clock">
-      <div class="clock-label">현재 시간</div>
+    <section class="card widget clock js-clock">
+      <span class="dn-icon js-dn-icon"></span>
+      <div class="clock-label">현재 시간<span class="dn-text js-dn-text"></span></div>
       <div class="clock-time js-clock-time">--:--</div>
       <div class="clock-date js-clock-date"></div>
+      <div class="zones js-zones"></div>
     </section>
     <section class="card widget sum" id="expSummary"></section>
-    <section class="card widget slot" data-slot="x3">빈 칸<br>나중에 위젯 추가</section>
+    <section class="card widget weather js-weather"></section>
   </div>
 
   <div class="botrow">
@@ -411,6 +452,15 @@ input,textarea,select{font:inherit;color:var(--text)}
       <div class="range-row"><span>할 일</span><input type="range" id="sTodoScale" min="80" max="170" step="10"><b id="sTodoVal"></b></div>
       <button class="link-btn" id="sScaleReset">기본 크기로</button>
     </div>
+    <div class="hr"></div>
+    <label style="font-size:12px;color:var(--sub);font-weight:600">화면 테마 (이 기기에만 적용)</label>
+    <div class="seg-set" id="sTheme">
+      <button data-v="auto">자동</button><button data-v="light">☀️ 라이트</button><button data-v="dark">🌙 다크</button>
+    </div>
+    <div class="hr"></div>
+    <label style="font-size:12px;color:var(--sub);font-weight:600">함께 표시할 나라 시간 (최대 2곳)</label>
+    <select class="zsel" id="sZone1"></select>
+    <select class="zsel" id="sZone2"></select>
     <div class="hr"></div>
     <label style="font-size:12px;color:var(--sub);font-weight:600">데이터 백업</label>
     <div class="actions" style="margin-top:8px">
@@ -1453,7 +1503,7 @@ setInterval(() => { if (todayStr() !== lastDay) { lastDay = todayStr(); render()
 
 /* ================= 글자 크기 (기기별) ================= */
 const UI_KEY = 'pd.ui';
-let ui = { cal: 100, todo: 100 };
+let ui = { cal: 100, todo: 100, theme: 'auto', zones: ['', ''] };
 try { ui = { ...ui, ...JSON.parse(localStorage.getItem(UI_KEY) || '{}') }; } catch (e) {}
 function applyScale() {
   document.documentElement.style.setProperty('--cs', ui.cal / 100);
@@ -1464,8 +1514,154 @@ function applyScale() {
 }
 $('#sCalScale').oninput = (ev) => { ui.cal = +ev.target.value; applyScale(); };
 $('#sTodoScale').oninput = (ev) => { ui.todo = +ev.target.value; applyScale(); };
-$('#sScaleReset').onclick = () => { ui = { cal: 100, todo: 100 }; applyScale(); };
+$('#sScaleReset').onclick = () => { ui.cal = 100; ui.todo = 100; applyScale(); };
 applyScale();
+
+/* ================= 테마 ================= */
+function applyTheme() {
+  const root = document.documentElement;
+  if (ui.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', ui.theme);
+  const dark = ui.theme === 'dark' || (ui.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#181b21' : '#ffffff');
+  $('#themeBtn').textContent = ui.theme === 'auto' ? '🌓' : ui.theme === 'dark' ? '🌙' : '☀️';
+  $('#themeBtn').title = `화면 테마: ${{ auto: '자동', light: '라이트', dark: '다크' }[ui.theme]} (눌러서 바꾸기)`;
+  document.querySelectorAll('#sTheme button').forEach((b) => b.classList.toggle('on', b.dataset.v === ui.theme));
+  localStorage.setItem(UI_KEY, JSON.stringify(ui));
+}
+$('#themeBtn').onclick = () => {
+  ui.theme = { auto: 'light', light: 'dark', dark: 'auto' }[ui.theme] || 'auto';
+  applyTheme();
+  toast(`화면 테마: ${{ auto: '자동(기기 설정 따름)', light: '라이트', dark: '다크' }[ui.theme]}`);
+};
+$('#sTheme').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { ui.theme = b.dataset.v; applyTheme(); } });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+applyTheme();
+
+/* ================= 세계 시간 ================= */
+const ZONES = [
+  ['Asia/Kolkata', '🇮🇳 인도'], ['Asia/Tokyo', '🇯🇵 일본'], ['Asia/Shanghai', '🇨🇳 중국'], ['Asia/Taipei', '🇹🇼 대만'],
+  ['Asia/Ho_Chi_Minh', '🇻🇳 베트남'], ['Asia/Bangkok', '🇹🇭 태국'], ['Asia/Singapore', '🇸🇬 싱가포르'], ['Asia/Jakarta', '🇮🇩 인도네시아'],
+  ['Asia/Manila', '🇵🇭 필리핀'], ['Asia/Dubai', '🇦🇪 두바이'], ['Europe/London', '🇬🇧 영국'], ['Europe/Paris', '🇫🇷 프랑스'],
+  ['Europe/Berlin', '🇩🇪 독일'], ['Europe/Istanbul', '🇹🇷 튀르키예'], ['America/New_York', '🇺🇸 미국 동부'], ['America/Chicago', '🇺🇸 미국 중부'],
+  ['America/Los_Angeles', '🇺🇸 미국 서부'], ['America/Toronto', '🇨🇦 캐나다 동부'], ['America/Mexico_City', '🇲🇽 멕시코'], ['America/Sao_Paulo', '🇧🇷 브라질'],
+  ['Australia/Sydney', '🇦🇺 호주 시드니'], ['Pacific/Auckland', '🇳🇿 뉴질랜드'], ['Asia/Seoul', '🇰🇷 한국'], ['UTC', '🌐 UTC']
+];
+const zoneName = (z) => (ZONES.find((x) => x[0] === z) || [z, z])[1];
+function zoneParts(z, d) {
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: z, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+  const o = {}; f.formatToParts(d).forEach((p) => { o[p.type] = p.value; });
+  return { y: +o.year, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute };
+}
+function zoneLine(z, d) {
+  const p = zoneParts(z, d);
+  const asLocal = new Date(p.y, p.mo - 1, p.d, p.h, p.mi);
+  const diffMin = Math.round((asLocal - new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes())) / 60000);
+  const sign = diffMin < 0 ? '-' : '+', a = Math.abs(diffMin);
+  const diff = diffMin === 0 ? '같은 시간' : `${sign}${Math.floor(a / 60)}${a % 60 ? ':' + pad(a % 60) : ''}시간`;
+  const dayShift = p.d !== d.getDate() ? (asLocal > d ? ' 내일' : ' 어제') : '';
+  const icon = p.h >= 6 && p.h < 18 ? '☀️' : '🌙';
+  return `<span class="zone">${icon} ${esc(zoneName(z))} <b>${pad(p.h)}:${pad(p.mi)}</b><small>${diff}${dayShift}</small></span>`;
+}
+function fillZoneSelects() {
+  const opts = '<option value="">— 표시 안 함 —</option>' + ZONES.map(([z, n]) => `<option value="${z}">${n}</option>`).join('');
+  ['sZone1', 'sZone2'].forEach((id, i) => { $('#' + id).innerHTML = opts; $('#' + id).value = ui.zones[i] || ''; });
+}
+['sZone1', 'sZone2'].forEach((id, i) => {
+  $('#' + id).onchange = (ev) => { ui.zones = [...(ui.zones || ['', ''])]; ui.zones[i] = ev.target.value; localStorage.setItem(UI_KEY, JSON.stringify(ui)); tickClock(); };
+});
+fillZoneSelects();
+
+/* ================= 날씨 (Open-Meteo, 키 필요 없음) ================= */
+const WX_KEY = 'pd.wx';
+let wx = null, wxState = '', wxBusy = false;
+try { wx = JSON.parse(localStorage.getItem(WX_KEY)); } catch (e) {}
+const WMO = {
+  0: ['맑음', '☀️', '🌙'], 1: ['대체로 맑음', '🌤️', '🌙'], 2: ['구름 조금', '⛅', '☁️'], 3: ['흐림', '☁️'],
+  45: ['안개', '🌫️'], 48: ['안개', '🌫️'], 51: ['약한 이슬비', '🌦️'], 53: ['이슬비', '🌦️'], 55: ['강한 이슬비', '🌧️'],
+  56: ['어는 이슬비', '🌧️'], 57: ['어는 이슬비', '🌧️'], 61: ['약한 비', '🌦️'], 63: ['비', '🌧️'], 65: ['강한 비', '🌧️'],
+  66: ['어는 비', '🌧️'], 67: ['어는 비', '🌧️'], 71: ['약한 눈', '🌨️'], 73: ['눈', '🌨️'], 75: ['강한 눈', '❄️'], 77: ['싸락눈', '🌨️'],
+  80: ['약한 소나기', '🌦️'], 81: ['소나기', '🌧️'], 82: ['강한 소나기', '⛈️'], 85: ['눈 소나기', '🌨️'], 86: ['강한 눈 소나기', '❄️'],
+  95: ['뇌우', '⛈️'], 96: ['우박 동반 뇌우', '⛈️'], 99: ['우박 동반 뇌우', '⛈️']
+};
+function isDayNow() {
+  const now = new Date(), h = hm(now);
+  const dl = wx && wx.data && wx.data.daily;
+  if (dl && dl.sunrise && dl.time && dl.time[0] === ymd(now)) {
+    return h >= dl.sunrise[0].slice(11, 16) && h < dl.sunset[0].slice(11, 16);
+  }
+  return now.getHours() >= 6 && now.getHours() < 18;
+}
+function renderWeather() {
+  let html;
+  if (wx && wx.data) {
+    const c = wx.data.current, dl = wx.data.daily;
+    const w = WMO[c.weather_code] || ['날씨', '🌡️'];
+    const icon = !c.is_day && w[2] ? w[2] : w[1];
+    const at = new Date(wx.at);
+    html = `<div class="wx-head"><span>📍 ${esc(wx.place || '현재 위치')}</span><button class="js-wx-refresh" title="위치·날씨 새로고침">↻</button></div>
+      <div class="wx-main"><span class="wx-icon">${icon}</span><span class="wx-temp">${Math.round(c.temperature_2m)}°</span>
+        <div><div class="wx-desc">${w[0]}</div>
+        <div class="wx-sub">최고 ${Math.round(dl.temperature_2m_max[0])}° / 최저 ${Math.round(dl.temperature_2m_min[0])}°${dl.precipitation_probability_max && dl.precipitation_probability_max[0] != null ? ` · 강수 ${dl.precipitation_probability_max[0]}%` : ''}</div></div></div>
+      <div class="wx-foot">체감 ${Math.round(c.apparent_temperature)}° · 습도 ${c.relative_humidity_2m}% · 바람 ${c.wind_speed_10m.toFixed(1)}m/s · 일출 ${dl.sunrise[0].slice(11, 16)} 일몰 ${dl.sunset[0].slice(11, 16)}
+        <br>${wxState === 'loading' ? '업데이트 중…' : `${at.getMonth() + 1}/${at.getDate()} ${hm(at)} 기준${wxState === 'error' ? ' (최신 정보를 못 받았어요)' : ''}`}</div>`;
+  } else if (wxState === 'denied') {
+    html = `<div class="wx-head"><span>📍 위치·날씨</span></div><div class="wx-msg">위치 권한이 꺼져 있어요.<br>브라우저 주소창의 🔒 → 위치 허용 후 <button class="link-btn js-wx-refresh">다시 시도</button></div>`;
+  } else if (wxState === 'error') {
+    html = `<div class="wx-head"><span>📍 위치·날씨</span></div><div class="wx-msg">날씨를 불러오지 못했어요. ${navigator.onLine ? '' : '(오프라인)'}<br><button class="link-btn js-wx-refresh">다시 시도</button></div>`;
+  } else {
+    html = `<div class="wx-head"><span>📍 위치·날씨</span></div><div class="wx-msg">현재 위치를 확인하는 중…<br>위치 권한을 물어보면 "허용"을 눌러 주세요.</div>`;
+  }
+  document.querySelectorAll('.js-weather').forEach((el) => { el.innerHTML = html; });
+}
+document.addEventListener('click', (ev) => { if (ev.target.closest('.js-wx-refresh')) updateWeather(true); });
+function getPosition() {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error('nogeo'));
+    navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 });
+  });
+}
+async function updateWeather(force) {
+  if (wxBusy) return;
+  if (!force && wx && wx.at && Date.now() - wx.at < 30 * 60 * 1000) { renderWeather(); return; }
+  if (!navigator.onLine) { if (!wx) wxState = 'error'; renderWeather(); return; }
+  wxBusy = true; wxState = 'loading'; renderWeather();
+  try {
+    let lat, lon;
+    try {
+      const pos = await getPosition();
+      lat = +pos.coords.latitude.toFixed(3); lon = +pos.coords.longitude.toFixed(3);
+    } catch (e) {
+      if (e && e.code === 1) { wxState = 'denied'; if (!wx) return; }
+      if (!wx || wx.lat == null) throw e;
+      lat = wx.lat; lon = wx.lon; // 위치를 못 받으면 마지막 위치로 날씨만 갱신
+    }
+    const q = new URLSearchParams({
+      latitude: lat, longitude: lon, timezone: 'auto', forecast_days: '1', wind_speed_unit: 'ms',
+      current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day',
+      daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'
+    });
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
+    if (!r.ok) throw new Error('weather ' + r.status);
+    const data = await r.json();
+    let place = wx && wx.lat === lat && wx.lon === lon ? wx.place : '';
+    if (!place) {
+      try {
+        const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ko`)).json();
+        place = [g.locality || g.city, g.principalSubdivision, g.countryName].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2).join(', ');
+      } catch (e) {}
+      if (!place) place = `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+    }
+    wx = { lat, lon, place, data, at: Date.now() };
+    localStorage.setItem(WX_KEY, JSON.stringify(wx));
+    wxState = '';
+  } catch (e) {
+    console.warn('날씨 오류', e);
+    if (wxState !== 'denied') wxState = 'error';
+  } finally {
+    wxBusy = false;
+    renderWeather(); tickClock();
+  }
+}
 
 /* ================= 현재 시간 ================= */
 function tickClock() {
@@ -1475,9 +1671,19 @@ function tickClock() {
     + (db.holidays[ymd(d)] ? ` · ${db.holidays[ymd(d)]}` : '');
   document.querySelectorAll('.js-clock-time').forEach((el) => { el.innerHTML = t; });
   document.querySelectorAll('.js-clock-date').forEach((el) => { el.textContent = ds; });
+  const day = isDayNow();
+  document.querySelectorAll('.js-clock').forEach((el) => { el.classList.toggle('day', day); el.classList.toggle('night', !day); });
+  document.querySelectorAll('.js-dn-icon').forEach((el) => { el.textContent = day ? '☀️' : '🌙'; });
+  document.querySelectorAll('.js-dn-text').forEach((el) => { el.textContent = day ? '낮' : '밤'; });
+  const zhtml = (ui.zones || []).filter(Boolean).slice(0, 2).map((z) => zoneLine(z, d)).join('');
+  document.querySelectorAll('.js-zones').forEach((el) => { if (el.innerHTML !== zhtml) el.innerHTML = zhtml; });
 }
 tickClock();
 setInterval(tickClock, 1000);
+renderWeather();
+updateWeather(false);
+setInterval(() => { if (document.visibilityState === 'visible') updateWeather(false); }, 5 * 60 * 1000);
+window.addEventListener('online', () => updateWeather(false));
 
 /* ================= 시작 ================= */
 render();
