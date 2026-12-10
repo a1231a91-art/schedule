@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 일정 대시보드</title>
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="일정">
+<style>
+:root{
+  --bg:#f6f7fb; --panel:#fff; --line:#e5e7eb; --text:#111827; --sub:#6b7280; --faint:#9ca3af;
+  --accent:#2563eb; --accent-soft:#dbeafe; --sun:#dc2626; --sat:#2563eb; --today:#2563eb;
+  --sel:#eff6ff; --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04); --danger:#dc2626;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f1115; --panel:#181b21; --line:#2a2f38; --text:#e5e7eb; --sub:#9ca3af; --faint:#6b7280;
+    --accent:#60a5fa; --accent-soft:#1e3a5f; --sun:#f87171; --sat:#60a5fa; --today:#3b82f6; --sel:#1a2333;
+    --shadow:none; --danger:#f87171; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--text)}
+
+/* 상단 바 */
+.top{display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));
+  background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-weight:700;font-size:16px;white-space:nowrap}
+.tabs{display:flex;gap:4px;background:var(--bg);padding:3px;border-radius:10px}
+.tab{border:0;background:transparent;padding:6px 14px;border-radius:8px;color:var(--sub);font-weight:600}
+.tab.on{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+.spacer{flex:1}
+.status{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);
+  padding:6px 10px;border-radius:999px;font-size:12px;color:var(--sub);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.dot.ok{background:#16a34a}.dot.wait{background:#f59e0b}.dot.err{background:var(--danger)}
+.dot.spin{background:var(--accent);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.icon-btn{border:1px solid var(--line);background:var(--panel);width:34px;height:34px;border-radius:10px;
+  display:grid;place-items:center;font-size:16px}
+
+/* 본문 */
+.wrap{display:grid;grid-template-columns:1fr 340px;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.cal{display:flex;flex-direction:column;min-height:calc(100vh - 100px)}
+.cal-head{display:flex;align-items:center;gap:8px;padding:14px 16px}
+.cal-title{font-size:20px;font-weight:700;margin-right:auto}
+.nav{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line)}
+.week div{padding:8px;font-size:12px;color:var(--sub);text-align:left;font-weight:600}
+.week div:first-child{color:var(--sun)}.week div:last-child{color:var(--sat)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);flex:1;border-top:1px solid var(--line)}
+.cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;min-height:96px;
+  min-width:0;overflow:hidden;cursor:pointer;position:relative;background:var(--panel)}
+.cell:nth-child(7n){border-right:0}
+.cell:hover{background:var(--sel)}
+.cell.sel{background:var(--sel);box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.out{opacity:.45}
+.cell-top{display:flex;align-items:center;gap:4px;margin-bottom:4px;min-width:0}
+.num{font-weight:600;font-size:13px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;flex:none}
+.cell.sun .num,.cell.hol .num{color:var(--sun)}.cell.sat .num{color:var(--sat)}
+.cell.today .num{background:var(--today);color:#fff}
+.hname{font-size:11px;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.todo-badge{margin-left:auto;font-size:10px;color:var(--sub);background:var(--bg);border-radius:6px;padding:1px 5px;flex:none}
+.todo-badge.done{color:#16a34a}
+.chip{display:block;font-size:11.5px;line-height:1.5;padding:0 5px;border-radius:4px;margin-bottom:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.chip.timed{background:transparent!important;color:var(--text);padding-left:2px}
+.chip.timed::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;
+  background:var(--c);vertical-align:1px}
+.more{font-size:11px;color:var(--sub);padding-left:4px}
+.dots{display:none;gap:3px;flex-wrap:wrap}
+.dots i{width:6px;height:6px;border-radius:50%;display:block}
+
+/* 사이드 */
+.side{display:flex;flex-direction:column;gap:16px}
+.sec{padding:16px}
+.sec h3{margin:0 0 4px;font-size:15px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.date-big{font-size:22px;font-weight:700}
+.date-sub{color:var(--sub);font-size:13px;margin-top:2px}
+.add-btn{border:0;background:var(--accent);color:#fff;border-radius:8px;padding:6px 12px;font-weight:600}
+.ev{display:flex;gap:10px;padding:9px 8px;border-radius:8px;cursor:pointer;align-items:flex-start}
+.ev:hover{background:var(--sel)}
+.ev-bar{width:4px;align-self:stretch;border-radius:4px;flex:none}
+.ev-time{font-size:12px;color:var(--sub);width:74px;flex:none;padding-top:1px}
+.ev-title{font-weight:600;word-break:break-word}
+.ev-memo{font-size:12px;color:var(--sub);margin-top:2px;white-space:pre-wrap;word-break:break-word}
+.empty{color:var(--faint);font-size:13px;padding:8px 4px}
+.progress{height:6px;background:var(--bg);border-radius:6px;overflow:hidden;margin:6px 0 12px}
+.progress i{display:block;height:100%;background:#16a34a;transition:width .2s}
+.todo-add{display:flex;gap:6px;margin-bottom:8px}
+.todo-add input{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;min-width:0}
+.todo{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px dashed var(--line)}
+.todo:last-child{border-bottom:0}
+.todo input[type=checkbox]{width:18px;height:18px;accent-color:#16a34a;flex:none}
+.todo span{flex:1;word-break:break-word}
+.todo.done span{text-decoration:line-through;color:var(--faint)}
+.todo .x{border:0;background:transparent;color:var(--faint);font-size:16px;padding:0 4px;opacity:.6}
+.todo .x:hover{opacity:1;color:var(--danger)}
+.carry{width:100%;margin-top:8px;border:1px dashed var(--line);background:transparent;border-radius:8px;padding:7px;color:var(--sub);font-size:12.5px}
+.link-btn{border:0;background:transparent;color:var(--accent);padding:0;font-size:12.5px}
+
+/* 공유 탭 */
+.shared{max-width:640px;margin:40px auto;padding:32px;text-align:center}
+.shared h2{margin:0 0 8px}
+.shared p{color:var(--sub);line-height:1.7}
+
+/* 모달 */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.mask.on{display:flex}
+.modal{background:var(--panel);border-radius:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto;padding:20px;
+  box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal h3{margin:0 0 14px;font-size:17px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px;font-weight:600}
+.field input[type=text],.field input[type=date],.field input[type=time],.field textarea{
+  width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px}
+.field textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0}
+.sw.on{border-color:var(--text);box-shadow:inset 0 0 0 2px var(--panel)}
+.actions{display:flex;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 14px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--danger);margin-right:auto}
+.help{font-size:12px;color:var(--sub);line-height:1.6}
+.help code{background:var(--bg);padding:1px 5px;border-radius:4px;word-break:break-all}
+.hr{height:1px;background:var(--line);margin:16px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;
+  border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
+.toast.on{opacity:.95}
+
+/* 태블릿 */
+@media (max-width: 960px){
+  .wrap{grid-template-columns:1fr;padding:10px;gap:10px}
+  .cal{min-height:auto}
+  .cell{min-height:78px}
+}
+/* 폰 */
+@media (max-width: 600px){
+  .top{gap:8px;padding:8px 10px}
+  .brand{display:none}
+  .status .label{display:none}
+  .cal-head{padding:10px 12px}
+  .cal-title{font-size:17px}
+  .cell{min-height:58px;padding:3px}
+  .num{width:22px;height:22px;font-size:12px}
+  .chip,.more,.hname,.todo-badge{display:none}
+  .dots{display:flex;padding-left:3px}
+  .week div{text-align:center;padding:6px 0}
+  .cell-top{justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">📅 내 일정 대시보드</div>
+  <div class="tabs">
+    <button class="tab on" data-tab="personal">개인</button>
+    <button class="tab" data-tab="shared">공유</button>
+  </div>
+  <div class="spacer"></div>
+  <button class="status" id="statusBtn" title="눌러서 지금 동기화"><span class="dot" id="statusDot"></span><span class="label" id="statusText">로컬 전용</span></button>
+  <button class="icon-btn" id="settingsBtn" title="설정">⚙️</button>
+</header>
+
+<main id="personal" class="wrap">
+  <section class="card cal">
+    <div class="cal-head">
+      <div class="cal-title" id="calTitle"></div>
+      <button class="nav" id="prevBtn" aria-label="이전 달">‹</button>
+      <button class="nav" id="todayBtn">오늘</button>
+      <button class="nav" id="nextBtn" aria-label="다음 달">›</button>
+    </div>
+    <div class="week"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <aside class="side">
+    <section class="card sec">
+      <div class="sec-head">
+        <div>
+          <div class="date-big" id="selTitle"></div>
+          <div class="date-sub" id="selSub"></div>
+        </div>
+        <button class="add-btn" id="addEventBtn">+ 일정</button>
+      </div>
+      <div id="eventList"></div>
+    </section>
+
+    <section class="card sec">
+      <div class="sec-head" style="margin-bottom:0">
+        <h3 id="todoTitle">할 일</h3>
+        <span class="date-sub" id="todoCount"></span>
+      </div>
+      <div class="progress"><i id="todoBar" style="width:0"></i></div>
+      <form class="todo-add" id="todoForm">
+        <input id="todoInput" placeholder="할 일 입력 후 Enter" autocomplete="off" maxlength="200">
+        <button class="add-btn" type="submit">추가</button>
+      </form>
+      <div id="todoList"></div>
+      <div id="carryBox"></div>
+    </section>
+  </aside>
+</main>
+
+<main id="shared" style="display:none">
+  <div class="card shared">
+    <div style="font-size:40px">🤝</div>
+    <h2>공유 대시보드</h2>
+    <p>업무용·친구용처럼 그룹별로 일정을 함께 보는 공간입니다.<br>
+       개인용 기능을 다듬은 뒤 이 페이지를 만들 예정이에요.</p>
+  </div>
+</main>
+
+<!-- 일정 편집 -->
+<div class="mask" id="eventMask">
+  <form class="modal" id="eventForm">
+    <h3 id="eventModalTitle">새 일정</h3>
+    <div class="field"><label>제목</label><input type="text" id="fTitle" required maxlength="200" placeholder="일정 제목"></div>
+    <label class="check"><input type="checkbox" id="fAllDay"> 하루 종일</label>
+    <div class="row">
+      <div class="field"><label>시작일</label><input type="date" id="fDate" required></div>
+      <div class="field"><label>종료일</label><input type="date" id="fEndDate" required></div>
+    </div>
+    <div class="row" id="timeRow">
+      <div class="field"><label>시작 시간</label><input type="time" id="fStart"></div>
+      <div class="field"><label>종료 시간</label><input type="time" id="fEnd"></div>
+    </div>
+    <div class="field"><label>색상</label><div class="swatches" id="fColors"></div></div>
+    <div class="field"><label>메모</label><textarea id="fMemo" maxlength="2000"></textarea></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="fDelete">삭제</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="fCancel">취소</button>
+      <button type="submit" class="btn primary">저장</button>
+    </div>
+  </form>
+</div>
+
+<!-- 설정 -->
+<div class="mask" id="setMask">
+  <div class="modal">
+    <h3>설정</h3>
+    <div class="field">
+      <label>구글 OAuth 클라이언트 ID</label>
+      <input type="text" id="sClientId" placeholder="xxxxxxxx.apps.googleusercontent.com">
+    </div>
+    <p class="help">Google Cloud 콘솔의 "승인된 JavaScript 원본"에 이 주소를 등록하세요: <code id="sOrigin"></code></p>
+    <div class="actions" style="margin-top:8px">
+      <button class="btn primary" id="sConnect">저장 후 구글 연결</button>
+      <button class="btn" id="sDisconnect">연결 해제</button>
+    </div>
+    <p class="help" id="sInfo"></p>
+    <div class="hr"></div>
+    <label style="font-size:12px;color:var(--sub);font-weight:600">데이터 백업</label>
+    <div class="actions" style="margin-top:8px">
+      <button class="btn" id="sExport">내보내기 (JSON)</button>
+      <button class="btn" id="sImport">가져오기</button>
+      <input type="file" id="sFile" accept="application/json" hidden>
+    </div>
+    <div class="actions"><span class="spacer"></span><button class="btn" id="sClose">닫기</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ================= 기본 도구 ================= */
+const $ = (s) => document.querySelector(s);
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const parseYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const enc = encodeURIComponent;
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Seoul';
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const todayStr = () => ymd(new Date());
+
+const CAL_NAME = '개인 대시보드';
+const TASKLIST_NAME = '개인 대시보드 할 일';
+const HOLIDAY_CAL = 'ko.south_korea#holiday@group.v.calendar.google.com';
+const SCOPES = 'https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/tasks';
+const CAL_API = 'https://www.googleapis.com/calendar/v3';
+const TASK_API = 'https://tasks.googleapis.com/tasks/v1';
+
+// 구글 캘린더 색상 번호와 맞춘 팔레트
+const COLORS = { '': '#2563eb', '9': '#3f51b5', '7': '#039be5', '2': '#33b679', '10': '#0b8043', '5': '#f6bf26',
+  '6': '#f4511e', '4': '#e67c73', '11': '#d50000', '3': '#8e24aa', '1': '#7986cb', '8': '#616161' };
+const colorOf = (id) => COLORS[id] || COLORS[''];
+
+/* ================= 저장소 (오프라인) ================= */
+const STORE_KEY = 'pd.v1';
+const defaults = () => ({
+  events: [], todos: [], holidays: {},
+  settings: { clientId: '', calendarId: '', tasklistId: '', syncToken: '', taskSync: '', holidaySync: '', connected: false, lastSync: '' }
+});
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (d) { const base = defaults(); return { ...base, ...d, settings: { ...base.settings, ...(d.settings || {}) } }; }
+  } catch (e) { console.warn(e); }
+  return defaults();
+}
+let db = load();
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ================= 화면 상태 ================= */
+const now = new Date();
+let viewY = now.getFullYear(), viewM = now.getMonth();
+let selDate = todayStr();
+let editingId = null;
+
+/* ================= 데이터 조작 ================= */
+const liveEvents = () => db.events.filter((e) => !e.deleted);
+function eventsOn(ds) {
+  return liveEvents()
+    .filter((e) => e.date <= ds && (e.endDate || e.date) >= ds)
+    .sort((a, b) => (b.allDay - a.allDay) || (a.start || '').localeCompare(b.start || '') || a.title.localeCompare(b.title));
+}
+const todosOn = (ds) => db.todos.filter((t) => !t.deleted && t.date === ds);
+
+function upsertEvent(data) {
+  if (data.id) {
+    const e = db.events.find((x) => x.id === data.id);
+    Object.assign(e, data, { dirty: true, updated: Date.now() });
+  } else {
+    db.events.push({ ...data, id: uid(), gid: '', dirty: true, deleted: false, updated: Date.now() });
+  }
+  changed();
+}
+function deleteEvent(id) {
+  const e = db.events.find((x) => x.id === id);
+  if (!e) return;
+  if (e.gid) Object.assign(e, { deleted: true, dirty: true });
+  else db.events = db.events.filter((x) => x.id !== id);
+  changed();
+}
+function addTodo(title, date) {
+  db.todos.push({ id: uid(), gid: '', title, date, done: false, dirty: true, deleted: false, updated: Date.now() });
+  changed();
+}
+function updateTodo(id, patch) {
+  const t = db.todos.find((x) => x.id === id);
+  if (!t) return;
+  Object.assign(t, patch, { dirty: true, updated: Date.now() });
+  changed();
+}
+function deleteTodo(id) {
+  const t = db.todos.find((x) => x.id === id);
+  if (!t) return;
+  if (t.gid) Object.assign(t, { deleted: true, dirty: true });
+  else db.todos = db.todos.filter((x) => x.id !== id);
+  changed();
+}
+function changed() { save(); render(); scheduleSync(); }
+
+/* ================= 렌더링 ================= */
+function render() { renderMonth(); renderSide(); renderStatus(); }
+
+function renderMonth() {
+  $('#calTitle').textContent = `${viewY}년 ${viewM + 1}월`;
+  const first = new Date(viewY, viewM, 1);
+  const days = new Date(viewY, viewM + 1, 0).getDate();
+  const rows = Math.ceil((first.getDay() + days) / 7);
+  const start = new Date(viewY, viewM, 1 - first.getDay());
+  const today = todayStr();
+  let html = '';
+  for (let i = 0; i < rows * 7; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const ds = ymd(d);
+    const hol = db.holidays[ds];
+    const cls = ['cell'];
+    if (d.getMonth() !== viewM) cls.push('out');
+    if (d.getDay() === 0) cls.push('sun');
+    if (d.getDay() === 6) cls.push('sat');
+    if (hol) cls.push('hol');
+    if (ds === today) cls.push('today');
+    if (ds === selDate) cls.push('sel');
+    const evs = eventsOn(ds);
+    const tds = todosOn(ds);
+    const doneN = tds.filter((t) => t.done).length;
+    const max = 3;
+    const chips = evs.slice(0, max).map((e) => {
+      const c = colorOf(e.colorId);
+      return e.allDay
+        ? `<span class="chip" style="background:${c}">${esc(e.title)}</span>`
+        : `<span class="chip timed" style="--c:${c}">${esc(e.start)} ${esc(e.title)}</span>`;
+    }).join('');
+    const more = evs.length > max ? `<div class="more">+${evs.length - max}개 더</div>` : '';
+    const dots = evs.slice(0, 4).map((e) => `<i style="background:${colorOf(e.colorId)}"></i>`).join('')
+      + (tds.length && doneN < tds.length ? '<i style="background:var(--faint)"></i>' : '');
+    const badge = tds.length ? `<span class="todo-badge ${doneN === tds.length ? 'done' : ''}">✓${doneN}/${tds.length}</span>` : '';
+    html += `<div class="${cls.join(' ')}" data-date="${ds}">
+      <div class="cell-top"><span class="num">${d.getDate()}</span>${hol ? `<span class="hname">${esc(hol)}</span>` : ''}${badge}</div>
+      ${chips}${more}<div class="dots">${dots}</div></div>`;
+  }
+  $('#grid').innerHTML = html;
+}
+
+function renderSide() {
+  const d = parseYmd(selDate);
+  const isToday = selDate === todayStr();
+  $('#selTitle').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
+  $('#selSub').textContent = [isToday ? '오늘' : '', db.holidays[selDate] || ''].filter(Boolean).join(' · ') || `${d.getFullYear()}년`;
+
+  const evs = eventsOn(selDate);
+  $('#eventList').innerHTML = evs.length ? evs.map((e) => {
+    let time = '하루 종일';
+    if (!e.allDay) time = `${e.start}–${e.end}`;
+    if (e.endDate && e.endDate !== e.date) {
+      const s = parseYmd(e.date), en = parseYmd(e.endDate);
+      time = `${s.getMonth() + 1}/${s.getDate()}–${en.getMonth() + 1}/${en.getDate()}` + (e.allDay ? '' : `<br>${e.start}–${e.end}`);
+    }
+    return `<div class="ev" data-id="${e.id}">
+      <span class="ev-bar" style="background:${colorOf(e.colorId)}"></span>
+      <span class="ev-time">${time}</span>
+      <div style="min-width:0"><div class="ev-title">${esc(e.title)}${e.dirty ? ' <span title="동기화 대기" style="color:var(--faint);font-weight:400">·</span>' : ''}</div>
+      ${e.memo ? `<div class="ev-memo">${esc(e.memo)}</div>` : ''}</div></div>`;
+  }).join('') : '<div class="empty">일정이 없어요. "+ 일정"으로 추가하세요.</div>';
+
+  $('#todoTitle').textContent = isToday ? '오늘 할 일' : '할 일';
+  const tds = todosOn(selDate).sort((a, b) => (a.done - b.done) || a.updated - b.updated);
+  const doneN = tds.filter((t) => t.done).length;
+  $('#todoCount').textContent = tds.length ? `${doneN}/${tds.length} 완료` : '';
+  $('#todoBar').style.width = tds.length ? `${(doneN / tds.length) * 100}%` : '0';
+  $('#todoList').innerHTML = tds.length ? tds.map((t) => `
+    <div class="todo ${t.done ? 'done' : ''}" data-id="${t.id}">
+      <input type="checkbox" ${t.done ? 'checked' : ''} aria-label="완료">
+      <span>${esc(t.title)}</span>
+      <button class="x" title="삭제" aria-label="삭제">×</button>
+    </div>`).join('') : '<div class="empty">체크리스트가 비어 있어요.</div>';
+
+  // 오늘을 보고 있을 때만: 지난 미완료 할 일 가져오기
+  const old = isToday ? db.todos.filter((t) => !t.deleted && !t.done && t.date < selDate) : [];
+  $('#carryBox').innerHTML = old.length ? `<button class="carry" id="carryBtn">지난 날짜의 미완료 할 일 ${old.length}개를 오늘로 가져오기</button>` : '';
+}
+
+/* ================= 이벤트 처리 ================= */
+$('#grid').addEventListener('click', (ev) => {
+  const cell = ev.target.closest('.cell');
+  if (!cell) return;
+  const ds = cell.dataset.date;
+  selDate = ds;
+  const d = parseYmd(ds);
+  if (d.getMonth() !== viewM) { viewY = d.getFullYear(); viewM = d.getMonth(); }
+  render();
+  if (window.innerWidth <= 960) document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('#grid').addEventListener('dblclick', (ev) => {
+  const cell = ev.target.closest('.cell');
+  if (cell) openEvent(null, cell.dataset.date);
+});
+$('#prevBtn').onclick = () => { viewM--; if (viewM < 0) { viewM = 11; viewY--; } render(); };
+$('#nextBtn').onclick = () => { viewM++; if (viewM > 11) { viewM = 0; viewY++; } render(); };
+$('#todayBtn').onclick = () => { const t = new Date(); viewY = t.getFullYear(); viewM = t.getMonth(); selDate = todayStr(); render(); };
+$('#addEventBtn').onclick = () => openEvent(null, selDate);
+$('#eventList').addEventListener('click', (ev) => {
+  const row = ev.target.closest('.ev');
+  if (row) openEvent(row.dataset.id);
+});
+
+$('#todoForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const v = $('#todoInput').value.trim();
+  if (!v) return;
+  addTodo(v, selDate);
+  $('#todoInput').value = '';
+  $('#todoInput').focus();
+});
+$('#todoList').addEventListener('click', (ev) => {
+  const row = ev.target.closest('.todo');
+  if (!row) return;
+  if (ev.target.matches('input[type=checkbox]')) updateTodo(row.dataset.id, { done: ev.target.checked });
+  else if (ev.target.matches('.x')) deleteTodo(row.dataset.id);
+});
+$('#carryBox').addEventListener('click', (ev) => {
+  if (ev.target.id !== 'carryBtn') return;
+  const t = todayStr();
+  db.todos.filter((x) => !x.deleted && !x.done && x.date < t).forEach((x) => Object.assign(x, { date: t, dirty: true, updated: Date.now() }));
+  changed();
+  toast('오늘로 옮겼어요');
+});
+
+document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b));
+  $('#personal').style.display = b.dataset.tab === 'personal' ? '' : 'none';
+  $('#shared').style.display = b.dataset.tab === 'shared' ? '' : 'none';
+});
+
+/* ----- 일정 편집 모달 ----- */
+let pickedColor = '';
+function drawSwatches() {
+  $('#fColors').innerHTML = Object.entries(COLORS).map(([id, c]) =>
+    `<button type="button" class="sw ${id === pickedColor ? 'on' : ''}" data-c="${id}" style="background:${c}" aria-label="색상"></button>`).join('');
+}
+$('#fColors').addEventListener('click', (ev) => {
+  const b = ev.target.closest('.sw');
+  if (b) { pickedColor = b.dataset.c; drawSwatches(); }
+});
+function openEvent(id, date) {
+  editingId = id;
+  const e = id ? db.events.find((x) => x.id === id) : null;
+  $('#eventModalTitle').textContent = e ? '일정 수정' : '새 일정';
+  $('#fTitle').value = e ? e.title : '';
+  $('#fAllDay').checked = e ? e.allDay : false;
+  $('#fDate').value = e ? e.date : date;
+  $('#fEndDate').value = e ? (e.endDate || e.date) : date;
+  $('#fStart').value = e && !e.allDay ? e.start : '09:00';
+  $('#fEnd').value = e && !e.allDay ? e.end : '10:00';
+  $('#fMemo').value = e ? (e.memo || '') : '';
+  pickedColor = e ? (e.colorId || '') : '';
+  drawSwatches();
+  $('#fDelete').style.visibility = e ? 'visible' : 'hidden';
+  toggleTime();
+  $('#eventMask').classList.add('on');
+  setTimeout(() => $('#fTitle').focus(), 50);
+}
+function closeEvent() { $('#eventMask').classList.remove('on'); editingId = null; }
+function toggleTime() { $('#timeRow').style.display = $('#fAllDay').checked ? 'none' : ''; }
+$('#fAllDay').onchange = toggleTime;
+$('#fDate').onchange = () => { if ($('#fEndDate').value < $('#fDate').value) $('#fEndDate').value = $('#fDate').value; };
+$('#fCancel').onclick = closeEvent;
+$('#eventMask').addEventListener('mousedown', (ev) => { if (ev.target.id === 'eventMask') closeEvent(); });
+$('#fDelete').onclick = () => {
+  if (editingId && confirm('이 일정을 삭제할까요?')) { deleteEvent(editingId); closeEvent(); }
+};
+$('#eventForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const allDay = $('#fAllDay').checked;
+  const date = $('#fDate').value;
+  let endDate = $('#fEndDate').value || date;
+  if (endDate < date) endDate = date;
+  let start = $('#fStart').value || '09:00', end = $('#fEnd').value || '';
+  if (!allDay && endDate === date && (!end || end <= start)) {
+    const [h, m] = start.split(':').map(Number);
+    end = h >= 23 ? '23:59' : `${pad(h + 1)}:${pad(m)}`;
+  }
+  upsertEvent({
+    ...(editingId ? { id: editingId } : {}),
+    title: $('#fTitle').value.trim() || '(제목 없음)',
+    allDay, date, endDate,
+    start: allDay ? '' : start, end: allDay ? '' : end,
+    colorId: pickedColor, memo: $('#fMemo').value
+  });
+  selDate = date;
+  closeEvent();
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') { closeEvent(); $('#setMask').classList.remove('on'); }
+});
+
+/* ----- 설정 ----- */
+function openSettings() {
+  $('#sClientId').value = db.settings.clientId;
+  $('#sOrigin').textContent = location.origin;
+  const s = db.settings;
+  $('#sInfo').innerHTML = s.connected
+    ? `연결됨 · 캘린더 "<b>${esc(CAL_NAME)}</b>", 할 일 목록 "<b>${esc(TASKLIST_NAME)}</b>"${s.lastSync ? `<br>마지막 동기화: ${new Date(s.lastSync).toLocaleString('ko-KR')}` : ''}`
+    : '아직 구글과 연결되지 않았어요. 연결 전에도 이 기기에서는 모두 사용할 수 있고, 연결하면 그동안 입력한 일정이 올라갑니다.';
+  $('#setMask').classList.add('on');
+}
+$('#settingsBtn').onclick = openSettings;
+$('#sClose').onclick = () => $('#setMask').classList.remove('on');
+$('#setMask').addEventListener('mousedown', (ev) => { if (ev.target.id === 'setMask') $('#setMask').classList.remove('on'); });
+$('#sConnect').onclick = async () => {
+  const id = $('#sClientId').value.trim();
+  if (!id.endsWith('.apps.googleusercontent.com')) { toast('클라이언트 ID 형식을 확인해 주세요'); return; }
+  if (id !== db.settings.clientId) { db.settings.clientId = id; save(); tokenClient = null; }
+  await sync(true);
+  openSettings();
+};
+$('#sDisconnect').onclick = () => {
+  if (!confirm('구글 연결을 해제할까요? 이 기기의 데이터는 그대로 남습니다.')) return;
+  if (token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(token.access_token, () => {});
+  token = null; sessionStorage.removeItem('pd.tok');
+  db.settings.connected = false; save(); render(); openSettings();
+};
+$('#sExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `schedule-backup-${todayStr()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#sImport').onclick = () => $('#sFile').click();
+$('#sFile').onchange = async (ev) => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.events) || !Array.isArray(d.todos)) throw new Error('형식 오류');
+    if (!confirm('현재 기기의 데이터를 백업 파일로 바꿀까요?')) return;
+    const base = defaults();
+    db = { ...base, ...d, settings: { ...base.settings, ...(d.settings || {}) } };
+    save(); render(); toast('가져왔어요');
+  } catch (e) { toast('백업 파일을 읽지 못했어요'); }
+  ev.target.value = '';
+};
+$('#statusBtn').onclick = () => {
+  if (!db.settings.clientId) openSettings();
+  else sync(true);
+};
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2500);
+}
+
+/* ================= 동기화 상태 표시 ================= */
+let syncState = '', syncMsg = '';
+function pendingCount() { return db.events.filter((e) => e.dirty).length + db.todos.filter((t) => t.dirty).length; }
+function renderStatus() {
+  const n = pendingCount();
+  let cls = '', text = '';
+  if (!db.settings.clientId || !db.settings.connected && syncState !== 'syncing' && syncState !== 'auth') { text = '로컬 전용'; }
+  else if (!navigator.onLine) { cls = 'wait'; text = n ? `오프라인 · 대기 ${n}건` : '오프라인'; }
+  else if (syncState === 'syncing') { cls = 'spin'; text = '동기화 중…'; }
+  else if (syncState === 'auth') { cls = 'wait'; text = n ? `로그인 필요 · 대기 ${n}건` : '로그인 필요'; }
+  else if (syncState === 'error') { cls = 'err'; text = '동기화 오류'; }
+  else if (n) { cls = 'wait'; text = `대기 ${n}건`; }
+  else { cls = 'ok'; text = db.settings.lastSync ? `동기화됨 ${hm(new Date(db.settings.lastSync))}` : '동기화됨'; }
+  $('#statusDot').className = 'dot ' + cls;
+  $('#statusText').textContent = text;
+  $('#statusBtn').title = syncState === 'error' ? `오류: ${syncMsg}\n눌러서 다시 시도` : '눌러서 지금 동기화';
+}
+function setStatus(s, msg = '') { syncState = s; syncMsg = msg; renderStatus(); }
+
+/* ================= 구글 로그인 (토큰) ================= */
+class AuthNeeded extends Error {}
+let token = null;
+try { const t = JSON.parse(sessionStorage.getItem('pd.tok')); if (t && t.exp > Date.now()) token = t; } catch (e) {}
+let tokenClient = null, pendingTok = null;
+
+function loadGis() {
+  return new Promise((res, rej) => {
+    if (window.google?.accounts?.oauth2) return res();
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = () => res();
+    s.onerror = () => { s.remove(); rej(new Error('구글 로그인 스크립트를 불러오지 못했어요')); };
+    document.head.appendChild(s);
+  });
+}
+function initTokenClient() {
+  if (tokenClient || !window.google?.accounts?.oauth2 || !db.settings.clientId) return;
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: db.settings.clientId,
+    scope: SCOPES,
+    callback: (resp) => {
+      const p = pendingTok; pendingTok = null;
+      if (!p) return;
+      if (resp.error) return p.rej(new AuthNeeded(resp.error));
+      if (!google.accounts.oauth2.hasGrantedAllScopes(resp, ...SCOPES.split(' '))) {
+        return p.rej(new Error('캘린더와 할 일 권한을 모두 허용해 주세요'));
+      }
+      token = { access_token: resp.access_token, exp: Date.now() + (resp.expires_in - 60) * 1000 };
+      sessionStorage.setItem('pd.tok', JSON.stringify(token));
+      p.res();
+    },
+    error_callback: (err) => { const p = pendingTok; pendingTok = null; if (p) p.rej(new AuthNeeded(err && err.type)); }
+  });
+}
+async function getToken(interactive) {
+  if (token && token.exp > Date.now()) return;
+  token = null;
+  if (!interactive) throw new AuthNeeded('login');
+  if (!tokenClient) { await loadGis(); initTokenClient(); }
+  await new Promise((res, rej) => {
+    pendingTok = { res, rej };
+    tokenClient.requestAccessToken({ prompt: db.settings.connected ? '' : 'consent' });
+  });
+}
+async function api(method, url, body) {
+  const r = await fetch(url, {
+    method,
+    headers: { Authorization: 'Bearer ' + token.access_token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (r.status === 401) { token = null; sessionStorage.removeItem('pd.tok'); throw new AuthNeeded('expired'); }
+  if (!r.ok) {
+    let msg = r.statusText;
+    try { msg = (await r.json()).error.message; } catch (e) {}
+    const err = new Error(`${r.status} ${msg}`); err.status = r.status; throw err;
+  }
+  if (r.status === 204) return null;
+  const txt = await r.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+/* ================= 구글 캘린더 동기화 ================= */
+async function ensureCalendar() {
+  const s = db.settings;
+  if (s.calendarId) {
+    try { await api('GET', `${CAL_API}/calendars/${enc(s.calendarId)}`); return; }
+    catch (e) {
+      if (e.status !== 404) throw e;
+      // 구글에서 캘린더가 지워졌으면 로컬 일정을 새 캘린더로 다시 올림
+      s.calendarId = ''; s.syncToken = '';
+      db.events.forEach((ev) => { ev.gid = ''; ev.dirty = true; });
+      db.events = db.events.filter((ev) => !ev.deleted);
+    }
+  }
+  let pageToken = '';
+  do {
+    const r = await api('GET', `${CAL_API}/users/me/calendarList?maxResults=250${pageToken ? '&pageToken=' + enc(pageToken) : ''}`);
+    const f = (r.items || []).find((c) => c.summary === CAL_NAME && c.accessRole === 'owner');
+    if (f) { s.calendarId = f.id; break; }
+    pageToken = r.nextPageToken || '';
+  } while (pageToken);
+  if (!s.calendarId) {
+    const c = await api('POST', `${CAL_API}/calendars`, { summary: CAL_NAME, timeZone: TZ, description: '내 일정 대시보드 전용 캘린더' });
+    s.calendarId = c.id;
+  }
+  save();
+}
+
+function toGEvent(e) {
+  const g = { summary: e.title, description: e.memo || '' };
+  if (e.colorId) g.colorId = e.colorId;
+  if (e.allDay) {
+    g.start = { date: e.date };
+    g.end = { date: addDays(e.endDate || e.date, 1) };
+  } else {
+    g.start = { dateTime: `${e.date}T${e.start}:00`, timeZone: TZ };
+    g.end = { dateTime: `${e.endDate || e.date}T${e.end}:00`, timeZone: TZ };
+  }
+  return g;
+}
+function fromGEvent(g) {
+  const allDay = !!g.start.date;
+  let date, endDate, start = '', end = '';
+  if (allDay) {
+    date = g.start.date;
+    endDate = addDays(g.end.date, -1);
+    if (endDate < date) endDate = date;
+  } else {
+    const s = new Date(g.start.dateTime), en = new Date(g.end.dateTime);
+    date = ymd(s); endDate = ymd(en); start = hm(s); end = hm(en);
+  }
+  return { title: g.summary || '(제목 없음)', memo: g.description || '', colorId: g.colorId || '', allDay, date, endDate, start, end };
+}
+
+async function pushEvents() {
+  const base = `${CAL_API}/calendars/${enc(db.settings.calendarId)}/events`;
+  for (const e of db.events.filter((x) => x.dirty)) {
+    if (e.deleted) {
+      if (e.gid) {
+        try { await api('DELETE', `${base}/${enc(e.gid)}`); }
+        catch (err) { if (err.status !== 404 && err.status !== 410) throw err; }
+      }
+      db.events = db.events.filter((x) => x !== e);
+    } else if (!e.gid) {
+      const g = await api('POST', base, toGEvent(e));
+      e.gid = g.id; e.dirty = false;
+    } else {
+      try { await api('PUT', `${base}/${enc(e.gid)}`, toGEvent(e)); }
+      catch (err) {
+        if (err.status !== 404 && err.status !== 410) throw err;
+        const g = await api('POST', base, toGEvent(e)); e.gid = g.id;
+      }
+      e.dirty = false;
+    }
+    save();
+  }
+}
+
+async function pullEvents() {
+  const s = db.settings;
+  const base = `${CAL_API}/calendars/${enc(s.calendarId)}/events`;
+  let pageToken = '', nextSync = '';
+  try {
+    do {
+      const p = new URLSearchParams({ maxResults: '2500', singleEvents: 'true', showDeleted: 'true' });
+      if (s.syncToken) p.set('syncToken', s.syncToken);
+      else p.set('timeMin', new Date(Date.now() - 365 * 864e5).toISOString());
+      if (pageToken) p.set('pageToken', pageToken);
+      const r = await api('GET', `${base}?${p}`);
+      for (const g of r.items || []) applyRemoteEvent(g);
+      pageToken = r.nextPageToken || '';
+      if (r.nextSyncToken) nextSync = r.nextSyncToken;
+    } while (pageToken);
+  } catch (e) {
+    if (e.status === 410 && s.syncToken) { s.syncToken = ''; return pullEvents(); }
+    throw e;
+  }
+  s.syncToken = nextSync;
+  save();
+}
+function applyRemoteEvent(g) {
+  const local = db.events.find((x) => x.gid === g.id);
+  if (local && local.dirty) return; // 내가 고친 내용이 먼저 올라감
+  if (g.status === 'cancelled') {
+    if (local) db.events = db.events.filter((x) => x !== local);
+    return;
+  }
+  const f = fromGEvent(g);
+  if (local) Object.assign(local, f);
+  else db.events.push({ id: uid(), gid: g.id, ...f, dirty: false, deleted: false, updated: Date.now() });
+}
+
+/* ================= 구글 할 일(Tasks) 동기화 ================= */
+async function ensureTasklist() {
+  const s = db.settings;
+  if (s.tasklistId) {
+    try { await api('GET', `${TASK_API}/users/@me/lists/${enc(s.tasklistId)}`); return; }
+    catch (e) {
+      if (e.status !== 404) throw e;
+      s.tasklistId = ''; s.taskSync = '';
+      db.todos.forEach((t) => { t.gid = ''; t.dirty = true; });
+      db.todos = db.todos.filter((t) => !t.deleted);
+    }
+  }
+  let pageToken = '';
+  do {
+    const r = await api('GET', `${TASK_API}/users/@me/lists?maxResults=100${pageToken ? '&pageToken=' + enc(pageToken) : ''}`);
+    const f = (r.items || []).find((l) => l.title === TASKLIST_NAME);
+    if (f) { s.tasklistId = f.id; break; }
+    pageToken = r.nextPageToken || '';
+  } while (pageToken);
+  if (!s.tasklistId) {
+    const l = await api('POST', `${TASK_API}/users/@me/lists`, { title: TASKLIST_NAME });
+    s.tasklistId = l.id;
+  }
+  save();
+}
+const toGTask = (t) => ({
+  title: t.title,
+  due: `${t.date}T00:00:00.000Z`,
+  status: t.done ? 'completed' : 'needsAction',
+  ...(t.done ? {} : { completed: null })
+});
+async function pushTodos() {
+  const base = `${TASK_API}/lists/${enc(db.settings.tasklistId)}/tasks`;
+  for (const t of db.todos.filter((x) => x.dirty)) {
+    if (t.deleted) {
+      if (t.gid) {
+        try { await api('DELETE', `${base}/${enc(t.gid)}`); }
+        catch (err) { if (err.status !== 404 && err.status !== 410) throw err; }
+      }
+      db.todos = db.todos.filter((x) => x !== t);
+    } else if (!t.gid) {
+      const g = await api('POST', base, toGTask(t));
+      t.gid = g.id; t.dirty = false;
+    } else {
+      try { await api('PATCH', `${base}/${enc(t.gid)}`, toGTask(t)); }
+      catch (err) {
+        if (err.status !== 404 && err.status !== 410) throw err;
+        const g = await api('POST', base, toGTask(t)); t.gid = g.id;
+      }
+      t.dirty = false;
+    }
+    save();
+  }
+}
+async function pullTodos() {
+  const s = db.settings;
+  const base = `${TASK_API}/lists/${enc(s.tasklistId)}/tasks`;
+  const startedAt = new Date(Date.now() - 5000).toISOString();
+  let pageToken = '';
+  do {
+    const p = new URLSearchParams({ maxResults: '100', showCompleted: 'true', showHidden: 'true', showDeleted: 'true' });
+    if (s.taskSync) p.set('updatedMin', s.taskSync);
+    if (pageToken) p.set('pageToken', pageToken);
+    const r = await api('GET', `${base}?${p}`);
+    for (const g of r.items || []) {
+      const local = db.todos.find((x) => x.gid === g.id);
+      if (local && local.dirty) continue;
+      if (g.deleted) { if (local) db.todos = db.todos.filter((x) => x !== local); continue; }
+      const f = { title: g.title || '(제목 없음)', date: g.due ? g.due.slice(0, 10) : (local ? local.date : todayStr()), done: g.status === 'completed' };
+      if (local) Object.assign(local, f);
+      else if (f.title.trim()) db.todos.push({ id: uid(), gid: g.id, ...f, dirty: false, deleted: false, updated: Date.now() });
+    }
+    pageToken = r.nextPageToken || '';
+  } while (pageToken);
+  s.taskSync = startedAt;
+  save();
+}
+
+/* ================= 공휴일 (구글 대한민국 공휴일 캘린더, 주 1회) ================= */
+async function maybeHolidays() {
+  const s = db.settings;
+  if (s.holidaySync && Date.now() - new Date(s.holidaySync).getTime() < 7 * 864e5) return;
+  try {
+    const y = new Date().getFullYear();
+    const p = new URLSearchParams({ singleEvents: 'true', maxResults: '500', timeMin: `${y - 1}-01-01T00:00:00Z`, timeMax: `${y + 2}-01-01T00:00:00Z` });
+    const r = await api('GET', `${CAL_API}/calendars/${enc(HOLIDAY_CAL)}/events?${p}`);
+    const map = {};
+    for (const g of r.items || []) {
+      if (!g.start || !g.start.date) continue;
+      let d = g.start.date; const end = g.end.date;
+      while (d < end) { map[d] = map[d] ? map[d] : g.summary; d = addDays(d, 1); }
+    }
+    db.holidays = map; s.holidaySync = new Date().toISOString(); save();
+  } catch (e) { console.warn('공휴일 불러오기 실패', e); }
+}
+
+/* ================= 동기화 실행 ================= */
+let syncing = false, syncTimer = null;
+function scheduleSync() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => sync(false), 2500);
+}
+async function sync(interactive) {
+  if (syncing) return;
+  if (!db.settings.clientId) { renderStatus(); return; }
+  if (!interactive && !db.settings.connected) { renderStatus(); return; }
+  if (!navigator.onLine) { renderStatus(); if (interactive) toast('오프라인이에요. 연결되면 자동으로 동기화합니다.'); return; }
+  syncing = true; setStatus('syncing');
+  try {
+    await getToken(interactive);
+    await ensureCalendar();
+    await ensureTasklist();
+    await pushEvents();
+    await pullEvents();
+    await pushTodos();
+    await pullTodos();
+    await maybeHolidays();
+    db.settings.connected = true;
+    db.settings.lastSync = new Date().toISOString();
+    save();
+    setStatus('ok');
+  } catch (e) {
+    if (e instanceof AuthNeeded) {
+      setStatus('auth');
+      if (interactive && e.message !== 'login') toast('구글 로그인이 완료되지 않았어요');
+    } else {
+      console.error(e);
+      setStatus('error', e.message);
+      if (interactive) toast('동기화 오류: ' + e.message);
+    }
+  } finally {
+    syncing = false;
+    render();
+  }
+}
+
+window.addEventListener('online', () => { renderStatus(); sync(false); });
+window.addEventListener('offline', renderStatus);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(false); });
+setInterval(() => sync(false), 5 * 60 * 1000);
+// 날짜가 바뀌면 '오늘' 표시 갱신
+let lastDay = todayStr();
+setInterval(() => { if (todayStr() !== lastDay) { lastDay = todayStr(); render(); } }, 60 * 1000);
+
+/* ================= 시작 ================= */
+render();
+if (db.settings.clientId && navigator.onLine) loadGis().then(initTokenClient).catch(() => {});
+if (db.settings.connected) sync(false);
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW 등록 실패', e));
+}
+</script>
+</body>
+</html>
